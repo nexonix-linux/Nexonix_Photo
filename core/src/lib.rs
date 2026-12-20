@@ -5,3 +5,4 @@ pub mod settings;
 pub mod index;
 pub mod group;
 pub mod thumbs;
+pub mod zoom;
