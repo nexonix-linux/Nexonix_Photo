@@ -33,7 +33,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Done when: defaults, a round trip and a corrupt file are covered.
   - Check: `cargo test -p nexonix-photos-core --test settings`
 
-- [ ] feat: build the SQLite index with an incremental scan
+- [x] feat: build the SQLite index with an incremental scan
   - Do: `core/src/index.rs` with `rusqlite` (feature `bundled`) and `walkdir`. `Index::open(path)` creates the table (path, folder, modified time, size, date taken, width, height). `scan(&mut self, settings, on_progress)` walks every source folder, skips hidden directories (name starts with `.`), the exclusions, files that are not library formats, and images under 64 x 64 pixels; a file whose modified time and size match its row is not read again; rows of files that vanished are deleted. `remove(path)` deletes one row. `photos()` returns all rows newest first by date taken (ties by path). The database is derived data: if it cannot be opened or its schema version differs, delete and recreate it. Tests in `core/tests/index.rs` with generated images in a temporary tree.
   - Done when: a first scan, a second scan that reads nothing, an added, a changed and a deleted file, an exclusion, a hidden folder and a tiny image are covered.
   - Check: `cargo test -p nexonix-photos-core --test index`
