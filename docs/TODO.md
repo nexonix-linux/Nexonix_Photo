@@ -66,7 +66,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: `F11` and a header button toggle full screen, `Esc` leaves it; `R` and `Shift+R` rotate the display by 90 degrees, the file stays untouched and the rotation resets when another photo is shown; `Ctrl+C` copies the image to the clipboard.
   - Done when: all four actions work.
 
-- [ ] feat: info panel
+- [x] feat: info panel
   - Do: `I` and a header button show a sidebar or popover with file name, date taken, size, resolution and camera, using `core::details`; rows with no value are left out.
   - Done when: a photo with EXIF and one without both show a sensible panel.
 

@@ -1,9 +1,10 @@
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
+use nexonix_photos_core::details;
 use nexonix_photos_core::folder::{list_folder, position, step};
 
 use crate::canvas::Canvas;
@@ -39,6 +40,11 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     let fullscreen = gtk::Button::from_icon_name("view-fullscreen-symbolic");
     fullscreen.set_tooltip_text(Some("Full screen (F11)"));
     header.pack_end(&fullscreen);
+    let info = gtk::MenuButton::new();
+    info.set_icon_name("dialog-information-symbolic");
+    info.set_tooltip_text(Some("Info (I)"));
+    info.set_popover(Some(&gtk::Popover::new()));
+    header.pack_end(&info);
     let overlay = gtk::Overlay::new();
     let prev = arrow_button("go-previous-symbolic", gtk::Align::Start);
     let next = arrow_button("go-next-symbolic", gtk::Align::End);
@@ -76,6 +82,19 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         move |_| go(&viewer, true)
     });
 
+    info.set_create_popup_func({
+        let viewer = viewer.clone();
+        move |button| {
+            let path = {
+                let v = viewer.borrow();
+                v.list.get(v.index).cloned()
+            };
+            if let (Some(path), Some(popover)) = (path, button.popover()) {
+                popover.set_child(Some(&info_panel(&path)));
+            }
+        }
+    });
+
     fullscreen.connect_clicked({
         let window = window.clone();
         move |_| window.set_fullscreened(!window.is_fullscreen())
@@ -88,6 +107,7 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         match key {
             gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
             gdk::Key::Escape if window.is_fullscreen() => window.set_fullscreened(false),
+            gdk::Key::i | gdk::Key::I if !ctrl => info.popup(),
             gdk::Key::Left => go(&viewer, false),
             gdk::Key::Right => go(&viewer, true),
             _ => {
@@ -112,6 +132,23 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     });
     window.add_controller(keys);
     window
+}
+
+fn info_panel(path: &Path) -> gtk::Grid {
+    let grid = gtk::Grid::builder().row_spacing(6).column_spacing(18).margin_top(12).margin_bottom(12).margin_start(12).margin_end(12).build();
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut rows = vec![("Name", name)];
+    if let Ok(details) = details::read(path) {
+        rows.extend(details.rows());
+    }
+    for (i, (label, value)) in rows.into_iter().enumerate() {
+        let key = gtk::Label::builder().label(label).xalign(0.0).valign(gtk::Align::Start).build();
+        key.add_css_class("dim-label");
+        let value = gtk::Label::builder().label(value).xalign(0.0).selectable(true).wrap(true).max_width_chars(40).build();
+        grid.attach(&key, 0, i as i32, 1, 1);
+        grid.attach(&value, 1, i as i32, 1, 1);
+    }
+    grid
 }
 
 fn arrow_button(icon: &str, align: gtk::Align) -> gtk::Button {
