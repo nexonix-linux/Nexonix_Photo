@@ -84,7 +84,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: clicking a thumbnail replaces the grid with the viewer inside the same window and a back button; the viewer's **List** is the Library in its order; `Esc` and the back button return to the grid at the same scroll position.
   - Done when: stepping with arrows follows the Library order across day boundaries.
 
-- [ ] feat: folder view and the Folder and Library buttons in the viewer
+- [x] feat: folder view and the Folder and Library buttons in the viewer
   - Do: a **Folder view** grid for one folder (natural file name order, no day headers; HEIC, AVIF and SVG show a placeholder and open in the viewer). In the viewer, a "Folder" button (grid icon) opens the folder view of the current photo's folder and a "Library" button (a different icon, not a house) opens the Library; clicking a photo in the folder view opens the viewer with that folder as its list. A viewer opened from a file turns into a window with these screens when one of the buttons is used.
   - Done when: from a photo opened from a file, "Folder" shows all photos of its folder, a click opens one with the folder as its list, and "Library" shows the Library.
 
