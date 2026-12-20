@@ -50,27 +50,27 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## feat: viewer
 
-- [ ] feat: open files in viewer windows
+- [x] feat: open files in viewer windows
   - Do: in `app`, handle the `open` signal: `nexonix-photos FILE...` makes one viewer window per file, showing the photo with `gtk::Picture` fitted to the window (use the GTK loaders so HEIC and AVIF work where installed). A file that fails to decode shows an `adw::StatusPage` with the file name and the reason. Without arguments the app shows a placeholder window "Library" (replaced in a later task). The window is an `adw::ApplicationWindow` with an `adw::HeaderBar`.
   - Done when: `nexonix-photos some.jpg` and a broken file both give a sensible window in WSLg.
 
-- [ ] feat: zoom and pan
+- [x] feat: zoom and pan
   - Do: wheel and pinch zoom, drag to pan, double click toggles fit and 100%, keys `+`, `-`, `0` (fit) and `1` (100%). Zoom is around the pointer; it never loses the image completely off screen.
   - Done when: a large and a small photo both zoom and pan as described.
 
-- [ ] feat: walk the list with arrows
+- [x] feat: walk the list with arrows
   - Do: the viewer window holds a **List** (docs/GLOSSARY.md) and a position. Opened from a file, the list is `core::folder::list_folder` of its folder. Left and right keys and two overlay buttons move to the previous and next photo; at the ends nothing happens. The title shows the file name and "3 / 100". Preload the next photo so stepping feels instant.
   - Done when: stepping through a folder of generated images works in both directions and stops at the ends.
 
-- [ ] feat: full screen, rotate the view and copy
+- [x] feat: full screen, rotate the view and copy
   - Do: `F11` and a header button toggle full screen, `Esc` leaves it; `R` and `Shift+R` rotate the display by 90 degrees, the file stays untouched and the rotation resets when another photo is shown; `Ctrl+C` copies the image to the clipboard.
   - Done when: all four actions work.
 
-- [ ] feat: info panel
+- [x] feat: info panel
   - Do: `I` and a header button show a sidebar or popover with file name, date taken, size, resolution and camera, using `core::details`; rows with no value are left out.
   - Done when: a photo with EXIF and one without both show a sensible panel.
 
-- [ ] feat: delete a photo to the trash
+- [x] feat: delete a photo to the trash
   - Do: `Delete` and a header button show an `adw::AlertDialog` "Move to trash?" with a destructive "Move to Trash" and a "Cancel"; confirming trashes the file with GIO (`gio::File::trash`) and shows the next photo of the list (the previous one if it was last; an empty list goes back, or closes the window). An error shows a toast. When the Library exists later, the index row is removed with `Index::remove`.
   - Done when: a file in a temporary folder ends up in the trash and the viewer moves on.
 

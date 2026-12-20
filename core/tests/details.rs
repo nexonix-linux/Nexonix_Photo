@@ -137,3 +137,31 @@ fn text_file_named_jpg_is_an_error() {
     std::fs::write(&p, "just some text").unwrap();
     assert!(read(&p).is_err());
 }
+
+#[test]
+fn rows_leave_out_missing_values() {
+    use nexonix_photos_core::details::Details;
+    let date = NaiveDate::from_ymd_opt(2024, 5, 6).unwrap().and_hms_opt(7, 8, 9).unwrap();
+    let mut d = Details {
+        date_taken: date,
+        width: Some(4000),
+        height: Some(3000),
+        file_size: 2_500_000,
+        camera_make: Some("Canon".into()),
+        camera_model: Some("Canon EOS 5D".into()),
+    };
+    let rows = d.rows();
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0], ("Date taken", "2024-05-06 07:08".to_string()));
+    assert_eq!(rows[1], ("Size", "2.5 MB".to_string()));
+    assert_eq!(rows[2], ("Resolution", "4000 × 3000".to_string()));
+    assert_eq!(rows[3], ("Camera", "Canon EOS 5D".to_string()));
+
+    d.camera_make = None;
+    d.camera_model = None;
+    d.width = None;
+    d.file_size = 512;
+    let rows = d.rows();
+    assert_eq!(rows.iter().map(|r| r.0).collect::<Vec<_>>(), ["Date taken", "Size"]);
+    assert_eq!(rows[1].1, "512 B");
+}

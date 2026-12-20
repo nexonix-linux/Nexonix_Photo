@@ -1,4 +1,4 @@
-use nexonix_photos_core::folder::{list_folder, position};
+use nexonix_photos_core::folder::{list_folder, position, step};
 use std::path::PathBuf;
 
 fn dir(name: &str) -> PathBuf {
@@ -47,4 +47,19 @@ fn finds_the_position() {
     let list = list_folder(&d).unwrap();
     assert_eq!(position(&list, &d.join("b.jpg")), Some(1));
     assert_eq!(position(&list, &d.join("c.jpg")), None);
+}
+
+#[test]
+fn steps_stop_at_both_ends() {
+    let d = dir("step");
+    for n in ["a.jpg", "b.jpg", "c.jpg"] {
+        std::fs::write(d.join(n), b"x").unwrap();
+    }
+    let len = list_folder(&d).unwrap().len();
+    assert_eq!(step(len, 0, false), None);
+    assert_eq!(step(len, 0, true), Some(1));
+    assert_eq!(step(len, 1, true), Some(2));
+    assert_eq!(step(len, 2, true), None);
+    assert_eq!(step(len, 2, false), Some(1));
+    assert_eq!(step(0, 0, true), None);
 }
