@@ -24,3 +24,8 @@ pub fn position(list: &[PathBuf], path: &Path) -> Option<usize> {
 fn name(path: &Path) -> String {
     path.file_name().unwrap_or_default().to_string_lossy().into_owned()
 }
+
+pub fn step(len: usize, index: usize, forward: bool) -> Option<usize> {
+    let next = if forward { index.checked_add(1) } else { index.checked_sub(1) };
+    next.filter(|&i| i < len)
+}
