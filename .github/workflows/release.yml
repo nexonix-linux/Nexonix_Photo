@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NAME: ${{ github.event.repository.name }}
+  VERSION_COMMAND: cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "nexonix-photos") | .version'
+  CHECK_COMMAND: docker run --rm -v "$PWD:/src" -w /src debian:13 sh scripts/ci.sh check
+  BUILD_COMMAND: docker run --rm -v "$PWD:/src" -w /src debian:13 sh scripts/ci.sh build
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      release: ${{ steps.read.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          version=$(${{ env.VERSION_COMMAND }})
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "Tag v$version already exists, nothing to release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ${{ env.CHECK_COMMAND }}
+
+  build:
+    needs: [version, check]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: debian13-amd64, os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - run: ${{ env.BUILD_COMMAND }}
+        env:
+          TARGET: ${{ matrix.target }}
+      - name: Name the deb
+        run: cp out/nexonix-photos.deb "${{ env.NAME }}-v${{ needs.version.outputs.version }}-${{ matrix.target }}.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.NAME }}-v*.deb
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ needs.version.outputs.version }}" dist/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "v${{ needs.version.outputs.version }}" \
+            --generate-notes
