@@ -8,9 +8,10 @@ use std::sync::Arc;
 use adw::prelude::*;
 use chrono::{Datelike, Local, NaiveDate};
 use gtk::{gio, glib};
+use crate::viewer;
+use nexonix_photos_core::format::Format;
 use nexonix_photos_core::group::group_by_day;
 use nexonix_photos_core::index::{Index, Photo};
-use crate::viewer;
 use nexonix_photos_core::settings::Settings;
 use nexonix_photos_core::thumbs::thumbnail;
 
@@ -105,6 +106,34 @@ fn start_scan(state: &Rc<RefCell<State>>) {
 
 type Open = Rc<dyn Fn(&Path)>;
 
+pub fn thumb_cell(path: &Path, alive: &Arc<AtomicBool>) -> gtk::Overlay {
+    let picture = gtk::Picture::new();
+    picture.set_content_fit(gtk::ContentFit::Cover);
+    let cell = gtk::Overlay::new();
+    cell.set_child(Some(&picture));
+    cell.set_size_request(CELL, CELL);
+    cell.set_overflow(gtk::Overflow::Hidden);
+    cell.add_css_class("card");
+    if !Format::from_path(path).is_some_and(Format::is_library_format) {
+        let icon = gtk::Image::from_icon_name("image-x-generic-symbolic");
+        icon.set_pixel_size(48);
+        icon.add_css_class("dim-label");
+        cell.add_overlay(&icon);
+        return cell;
+    }
+    let (path, alive) = (path.to_path_buf(), alive.clone());
+    glib::spawn_future_local(async move {
+        let thumb = gio::spawn_blocking(move || {
+            alive.load(Ordering::Relaxed).then(|| thumbnail(&cache_dir().join("thumbs"), &path).ok()).flatten()
+        })
+        .await;
+        if let Ok(Some(file)) = thumb {
+            picture.set_filename(Some(file));
+        }
+    });
+    cell
+}
+
 fn fill_row(row: &gtk::Box, data: &Row, alive: &Arc<AtomicBool>, open: &Rc<OnceCell<Open>>) {
     while let Some(child) = row.first_child() {
         row.remove(&child);
@@ -121,12 +150,8 @@ fn fill_row(row: &gtk::Box, data: &Row, alive: &Arc<AtomicBool>, open: &Rc<OnceC
         Row::Cells(paths) => {
             let line = gtk::Box::new(gtk::Orientation::Horizontal, GAP);
             for path in paths {
-                let picture = gtk::Picture::new();
-                picture.set_size_request(CELL, CELL);
-                picture.set_content_fit(gtk::ContentFit::Cover);
-                picture.set_overflow(gtk::Overflow::Hidden);
-                picture.add_css_class("card");
-                line.append(&picture);
+                let cell = thumb_cell(path, alive);
+                line.append(&cell);
                 let click = gtk::GestureClick::new();
                 click.connect_released({
                     let (path, open) = (path.clone(), open.clone());
@@ -136,26 +161,14 @@ fn fill_row(row: &gtk::Box, data: &Row, alive: &Arc<AtomicBool>, open: &Rc<OnceC
                         }
                     }
                 });
-                picture.add_controller(click);
-                let (path, alive, picture) = (path.clone(), alive.clone(), picture.clone());
-                glib::spawn_future_local(async move {
-                    let thumb = gio::spawn_blocking(move || {
-                        alive.load(Ordering::Relaxed).then(|| thumbnail(&cache_dir().join("thumbs"), &path).ok()).flatten()
-                    })
-                    .await;
-                    if let Ok(Some(file)) = thumb {
-                        if picture.parent().is_some() {
-                            picture.set_filename(Some(file));
-                        }
-                    }
-                });
+                cell.add_controller(click);
             }
             row.append(&line);
         }
     }
 }
 
-pub fn window(app: &adw::Application) -> adw::ApplicationWindow {
+pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> adw::NavigationPage {
     let store = gio::ListStore::new::<glib::BoxedAnyObject>();
     let alive: Rc<RefCell<HashMap<gtk::ListItem, Arc<AtomicBool>>>> = Rc::default();
     let open: Rc<OnceCell<Open>> = Rc::default();
@@ -256,8 +269,20 @@ pub fn window(app: &adw::Application) -> adw::ApplicationWindow {
         }
     });
 
+    let _ = open.set(Rc::new({
+        let (window, nav) = (window.clone(), nav.clone());
+        move |path| {
+            let list: Vec<PathBuf> = state.borrow().photos.iter().map(|p| p.path.clone()).collect();
+            let Some(index) = list.iter().position(|p| p == path) else { return };
+            let page = viewer::page(&window, list, index, &nav);
+            nav.push(&adw::NavigationPage::new(&page, "Photo"));
+        }
+    }));
+    adw::NavigationPage::with_tag(&content, "Nexonix Photos", "library")
+}
+
+pub fn window(app: &adw::Application) -> adw::ApplicationWindow {
     let nav = adw::NavigationView::new();
-    nav.add(&adw::NavigationPage::new(&content, "Nexonix Photos"));
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("Nexonix Photos")
@@ -265,14 +290,6 @@ pub fn window(app: &adw::Application) -> adw::ApplicationWindow {
         .default_height(640)
         .content(&nav)
         .build();
-    let _ = open.set(Rc::new({
-        let (window, nav) = (window.clone(), nav.clone());
-        move |path| {
-            let list: Vec<PathBuf> = state.borrow().photos.iter().map(|p| p.path.clone()).collect();
-            let Some(index) = list.iter().position(|p| p == path) else { return };
-            let page = viewer::page(&window, list, index, Some(nav.clone()));
-            nav.push(&adw::NavigationPage::new(&page, "Photo"));
-        }
-    }));
+    nav.add(&nav_page(&window, &nav));
     window
 }

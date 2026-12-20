@@ -1,4 +1,5 @@
 mod canvas;
+mod folder_view;
 mod library;
 mod viewer;
 
