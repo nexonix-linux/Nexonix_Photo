@@ -36,6 +36,9 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     let title = adw::WindowTitle::new("", "");
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&title));
+    let fullscreen = gtk::Button::from_icon_name("view-fullscreen-symbolic");
+    fullscreen.set_tooltip_text(Some("Full screen (F11)"));
+    header.pack_end(&fullscreen);
     let overlay = gtk::Overlay::new();
     let prev = arrow_button("go-previous-symbolic", gtk::Align::Start);
     let next = arrow_button("go-next-symbolic", gtk::Align::End);
@@ -73,9 +76,18 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         move |_| go(&viewer, true)
     });
 
+    fullscreen.connect_clicked({
+        let window = window.clone();
+        move |_| window.set_fullscreened(!window.is_fullscreen())
+    });
+
     let keys = gtk::EventControllerKey::new();
-    keys.connect_key_pressed(move |_, key, _, _| {
+    keys.connect_key_pressed(move |_, key, _, state| {
+        let ctrl = state.contains(gdk::ModifierType::CONTROL_MASK);
+        let window = viewer.borrow().window.clone();
         match key {
+            gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
+            gdk::Key::Escape if window.is_fullscreen() => window.set_fullscreened(false),
             gdk::Key::Left => go(&viewer, false),
             gdk::Key::Right => go(&viewer, true),
             _ => {
@@ -84,6 +96,12 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
                 match key {
                     gdk::Key::plus | gdk::Key::equal | gdk::Key::KP_Add => canvas.zoom_step(true),
                     gdk::Key::minus | gdk::Key::KP_Subtract => canvas.zoom_step(false),
+                    gdk::Key::r | gdk::Key::R if !ctrl => canvas.rotate(key == gdk::Key::r),
+                    gdk::Key::c | gdk::Key::C if ctrl => {
+                        if let Some(texture) = canvas.texture() {
+                            window.clipboard().set_texture(&texture);
+                        }
+                    }
                     gdk::Key::_0 | gdk::Key::KP_0 => canvas.fit(),
                     gdk::Key::_1 | gdk::Key::KP_1 => canvas.actual_size(),
                     _ => return glib::Propagation::Proceed,

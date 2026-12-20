@@ -62,7 +62,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: the viewer window holds a **List** (docs/GLOSSARY.md) and a position. Opened from a file, the list is `core::folder::list_folder` of its folder. Left and right keys and two overlay buttons move to the previous and next photo; at the ends nothing happens. The title shows the file name and "3 / 100". Preload the next photo so stepping feels instant.
   - Done when: stepping through a folder of generated images works in both directions and stops at the ends.
 
-- [ ] feat: full screen, rotate the view and copy
+- [x] feat: full screen, rotate the view and copy
   - Do: `F11` and a header button toggle full screen, `Esc` leaves it; `R` and `Shift+R` rotate the display by 90 degrees, the file stays untouched and the rotation resets when another photo is shown; `Ctrl+C` copies the image to the clipboard.
   - Done when: all four actions work.
 

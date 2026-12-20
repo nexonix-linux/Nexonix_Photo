@@ -17,6 +17,7 @@ mod imp {
     pub struct Canvas {
         pub texture: RefCell<Option<gdk::Texture>>,
         pub view: Cell<Option<View>>,
+        pub quarters: Cell<u8>,
     }
 
     #[glib::object_subclass]
@@ -46,6 +47,7 @@ mod imp {
                 (width / 2.0 + offset.0) as f32,
                 (height / 2.0 + offset.1) as f32,
             ));
+            snapshot.rotate(self.quarters.get() as f32 * 90.0);
             snapshot.append_scaled_texture(
                 &texture,
                 filter,
@@ -68,6 +70,17 @@ impl Canvas {
         canvas.set_overflow(gtk::Overflow::Hidden);
         canvas.connect_gestures();
         canvas
+    }
+
+    pub fn texture(&self) -> Option<gdk::Texture> {
+        self.imp().texture.borrow().clone()
+    }
+
+    pub fn rotate(&self, clockwise: bool) {
+        let imp = self.imp();
+        imp.quarters.set((imp.quarters.get() + if clockwise { 1 } else { 3 }) % 4);
+        imp.view.set(None);
+        self.fit();
     }
 
     pub fn fit(&self) {
@@ -93,6 +106,7 @@ impl Canvas {
             return;
         }
         let image = (texture.width() as f64, texture.height() as f64);
+        let image = if imp.quarters.get() % 2 == 1 { (image.1, image.0) } else { image };
         let mut view = imp.view.get().unwrap_or_else(|| View::new(image, viewport));
         change(&mut view, viewport);
         imp.view.set(Some(view));
