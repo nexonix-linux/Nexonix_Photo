@@ -21,7 +21,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Done when: a JPEG with an EXIF date returns it, one without returns the modification time, a PNG returns its size, and a text file renamed `.jpg` returns an error that does not panic.
   - Check: `cargo test -p nexonix-photos-core --test details`
 
-- [ ] feat: list a folder in natural order and find the neighbours of a photo
+- [x] feat: list a folder in natural order and find the neighbours of a photo
   - Do: `core/src/folder.rs`: `list_folder(dir)` returns the files of `dir` (not recursive) whose format is a viewer format, hidden files left out, sorted by natural order of the file name, case-insensitive (`img2` before `img10`); use the `natord` crate. `position(list, path)` returns the index. Tests in `core/tests/folder.rs` with a temporary folder.
   - Done when: the order, the hidden-file rule and the missing-folder error are covered.
   - Check: `cargo test -p nexonix-photos-core --test folder`
