@@ -28,7 +28,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## feat: settings, index and thumbnails
 
-- [ ] feat: store the source folders and exclusions
+- [x] feat: store the source folders and exclusions
   - Do: `core/src/settings.rs`: `Settings { sources, exclusions }` (lists of paths), default source is the user's Pictures folder from the `dirs` crate. Load and save as JSON in `<config dir>/nexonix/photos/settings.json` (the base directory is a parameter so tests use a temporary folder); a missing or broken file gives the defaults; saving writes a temporary file and renames it. Tests in `core/tests/settings.rs`.
   - Done when: defaults, a round trip and a corrupt file are covered.
   - Check: `cargo test -p nexonix-photos-core --test settings`
