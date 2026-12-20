@@ -58,7 +58,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: wheel and pinch zoom, drag to pan, double click toggles fit and 100%, keys `+`, `-`, `0` (fit) and `1` (100%). Zoom is around the pointer; it never loses the image completely off screen.
   - Done when: a large and a small photo both zoom and pan as described.
 
-- [ ] feat: walk the list with arrows
+- [x] feat: walk the list with arrows
   - Do: the viewer window holds a **List** (docs/GLOSSARY.md) and a position. Opened from a file, the list is `core::folder::list_folder` of its folder. Left and right keys and two overlay buttons move to the previous and next photo; at the ends nothing happens. The title shows the file name and "3 / 100". Preload the next photo so stepping feels instant.
   - Done when: stepping through a folder of generated images works in both directions and stops at the ends.
 
