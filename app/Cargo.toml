@@ -1,0 +1,10 @@
+[package]
+name = "nexonix-photos"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+nexonix-photos-core = { path = "../core" }
+gtk = { version = "0.10", package = "gtk4", features = ["v4_18"] }
+adw = { version = "0.8", package = "libadwaita", features = ["v1_7"] }

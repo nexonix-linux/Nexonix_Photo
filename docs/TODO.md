@@ -4,7 +4,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## chore: project skeleton
 
-- [ ] chore: create the workspace with the core crate and an empty app window
+- [x] chore: create the workspace with the core crate and an empty app window
   - Do: root `Cargo.toml` as a workspace with `resolver = "3"`, members `core` and `app`, `rust-version = "1.85"`, edition 2021. `core`: library `nexonix-photos-core`, empty `lib.rs`. `app`: binary `nexonix-photos` with `gtk4` 0.10 (feature `v4_18`) and `libadwaita` 0.8 (feature `v1_7`) as in `../Nexonix_Welcome`; an `adw::Application` with id `com.nexonix.Photos` that opens an empty `adw::ApplicationWindow` titled "Nexonix Photos", 900 x 640. `scripts/check.sh` already exists. Read docs/PROGRESS.md before generating `Cargo.lock`.
   - Done when: the window opens in WSLg and closes cleanly; `cargo test -p nexonix-photos-core` also runs on Windows.
   - Check: `wsl -d Debian --user root -- sh scripts/check.sh`
