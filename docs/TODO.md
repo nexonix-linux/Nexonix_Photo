@@ -16,7 +16,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Done when: paths like `A.JPG`, `b.webp`, `c.heic`, `d.txt`, `e` and `f.cr2` are classified as the SPEC says.
   - Check: `cargo test -p nexonix-photos-core --test format`
 
-- [ ] feat: read the date taken and the details of a photo
+- [x] feat: read the date taken and the details of a photo
   - Do: `core/src/details.rs`: `Details` with date taken (a local wall-clock `NaiveDateTime` from `chrono`), width and height (`Option`, read from the file header without decoding the pixels, swapped for EXIF orientations 5 to 8), file size and camera make and model (`Option<String>`). Date taken is the EXIF `DateTimeOriginal` (read with `kamadak-exif`), else the file's modification time converted to local time. Broken or missing EXIF is never an error. Tests build a small JPEG with EXIF in memory (write the bytes by hand or with the `image` crate plus a hand-made APP1 segment) in `core/tests/details.rs`.
   - Done when: a JPEG with an EXIF date returns it, one without returns the modification time, a PNG returns its size, and a text file renamed `.jpg` returns an error that does not panic.
   - Check: `cargo test -p nexonix-photos-core --test details`
