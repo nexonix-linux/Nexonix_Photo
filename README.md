@@ -1,5 +1,9 @@
 # Nexonix Photo
 
+<p align="center">
+  <img src="assets/icon/icon.svg" alt="Nexonix Photo icon" width="50%">
+</p>
+
 A photo viewer and date-grouped photo library for Nexonix Linux, built with Rust, GTK 4 and libadwaita.
 
 ## Overview
