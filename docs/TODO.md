@@ -76,7 +76,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## feat: library
 
-- [ ] feat: library window with the day-grouped grid
+- [x] feat: library window with the day-grouped grid
   - Do: starting without files shows the **Library**: open the index in a background thread, show what it has at once, then scan in the background with a progress indicator and refresh the grid when it ends. Grid sections per day with headers "Today", "Yesterday" and the locale date; the grid is virtualised (for example a list view whose rows are day headers or rows of thumbnails sized to the window width) and loads thumbnails lazily off the UI thread through `core::thumbs`. Formats with no thumbnail do not appear. An empty Library shows an `adw::StatusPage` with a button "Add folder" (wired in a later task). A header button "Refresh" scans again.
   - Done when: a folder of a few thousand generated images shows and scrolls smoothly in WSLg and the day headers are right.
 
