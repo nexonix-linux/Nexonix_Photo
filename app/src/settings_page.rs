@@ -67,8 +67,15 @@ struct Group {
 
 impl Group {
     fn new(title: &str, description: &str, field: Field) -> Rc<Group> {
-        let group = adw::PreferencesGroup::builder().title(title).description(description).build();
-        Rc::new(Group { group, rows: RefCell::default(), field })
+        let group = adw::PreferencesGroup::builder()
+            .title(title)
+            .description(description)
+            .build();
+        Rc::new(Group {
+            group,
+            rows: RefCell::default(),
+            field,
+        })
     }
 
     fn refill(self: &Rc<Self>, changed: &Rc<dyn Fn()>) {
@@ -77,7 +84,10 @@ impl Group {
         }
         let mut settings = load();
         for path in (self.field)(&mut settings).clone() {
-            let row = adw::ActionRow::builder().title(path.to_string_lossy()).title_lines(1).build();
+            let row = adw::ActionRow::builder()
+                .title(path.to_string_lossy())
+                .title_lines(1)
+                .build();
             let remove = gtk::Button::from_icon_name("list-remove-symbolic");
             remove.set_valign(gtk::Align::Center);
             remove.set_tooltip_text(Some("Remove"));
@@ -100,8 +110,22 @@ impl Group {
 pub fn page(window: &adw::ApplicationWindow, changed: Rc<dyn Fn()>) -> adw::NavigationPage {
     let page = adw::PreferencesPage::new();
     for (group, label) in [
-        (Group::new("Photo folders", "The Library shows photos from these folders and their subfolders.", sources), "Add photo folder"),
-        (Group::new("Skipped folders", "Photos in these folders are left out of the Library.", exclusions), "Add skipped folder"),
+        (
+            Group::new(
+                "Photo folders",
+                "The Library shows photos from these folders and their subfolders.",
+                sources,
+            ),
+            "Add photo folder",
+        ),
+        (
+            Group::new(
+                "Skipped folders",
+                "Photos in these folders are left out of the Library.",
+                exclusions,
+            ),
+            "Add skipped folder",
+        ),
     ] {
         let add_button = gtk::Button::from_icon_name("list-add-symbolic");
         add_button.set_tooltip_text(Some(label));

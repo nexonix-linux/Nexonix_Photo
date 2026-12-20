@@ -9,7 +9,8 @@ struct Tree(PathBuf);
 
 impl Tree {
     fn new(name: &str) -> Tree {
-        let dir = std::env::temp_dir().join(format!("nexonix-index-{}-{}", name, std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("nexonix-index-{}-{}", name, std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         Tree(dir)
@@ -18,7 +19,10 @@ impl Tree {
     fn settings(&self, exclusions: &[&str]) -> Settings {
         Settings {
             sources: vec![self.0.join("photos")],
-            exclusions: exclusions.iter().map(|e| self.0.join("photos").join(e)).collect(),
+            exclusions: exclusions
+                .iter()
+                .map(|e| self.0.join("photos").join(e))
+                .collect(),
         }
     }
 
@@ -27,11 +31,21 @@ impl Tree {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         let mut out = Vec::new();
         JpegEncoder::new(&mut out)
-            .write_image(&vec![shade; (side * side * 3) as usize], side, side, ExtendedColorType::Rgb8)
+            .write_image(
+                &vec![shade; (side * side * 3) as usize],
+                side,
+                side,
+                ExtendedColorType::Rgb8,
+            )
             .unwrap();
         fs::write(&path, out).unwrap();
         let time = SystemTime::now() - Duration::from_secs(age_secs);
-        fs::File::options().write(true).open(&path).unwrap().set_modified(time).unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(time)
+            .unwrap();
         path
     }
 
@@ -63,11 +77,19 @@ fn first_scan_lists_newest_first_and_second_reads_nothing() {
     tree.image("sub/mid.jpg", 80, 30, 2000);
     let mut index = tree.index();
     let mut progress = Vec::new();
-    assert_eq!(index.scan(&tree.settings(&[]), |n| progress.push(n)).unwrap(), 3);
+    assert_eq!(
+        index
+            .scan(&tree.settings(&[]), |n| progress.push(n))
+            .unwrap(),
+        3
+    );
     assert_eq!(progress, vec![1, 2, 3]);
     assert_eq!(names(&index), ["new.jpg", "mid.jpg", "old.jpg"]);
     let photo = &index.photos().unwrap()[2];
-    assert_eq!((photo.width, photo.height, photo.folder.clone()), (80, 80, tree.0.join("photos")));
+    assert_eq!(
+        (photo.width, photo.height, photo.folder.clone()),
+        (80, 80, tree.0.join("photos"))
+    );
     assert_eq!(index.scan(&tree.settings(&[]), |_| {}).unwrap(), 0);
 }
 
@@ -77,7 +99,12 @@ fn ties_are_ordered_by_path() {
     let a = tree.image("b.jpg", 80, 10, 100);
     let b = tree.image("a.jpg", 80, 10, 100);
     let time = fs::metadata(&a).unwrap().modified().unwrap();
-    fs::File::options().write(true).open(&b).unwrap().set_modified(time).unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&b)
+        .unwrap()
+        .set_modified(time)
+        .unwrap();
     let mut index = tree.index();
     index.scan(&tree.settings(&[]), |_| {}).unwrap();
     assert_eq!(names(&index), ["a.jpg", "b.jpg"]);
@@ -97,7 +124,12 @@ fn added_changed_and_deleted_files_are_picked_up() {
     tree.image("keep.jpg", 100, 99, 1000);
     assert_eq!(index.scan(&settings, |_| {}).unwrap(), 2);
     assert_eq!(names(&index), ["added.jpg", "keep.jpg"]);
-    let kept = index.photos().unwrap().into_iter().find(|p| p.path == keep).unwrap();
+    let kept = index
+        .photos()
+        .unwrap()
+        .into_iter()
+        .find(|p| p.path == keep)
+        .unwrap();
     assert_eq!(kept.width, 100);
 }
 
@@ -159,5 +191,6 @@ fn a_broken_or_foreign_database_is_recreated() {
 
 fn rusqlite_set_version(db: &Path, version: i32) {
     let conn = rusqlite::Connection::open(db).unwrap();
-    conn.execute_batch(&format!("PRAGMA user_version = {version}")).unwrap();
+    conn.execute_batch(&format!("PRAGMA user_version = {version}"))
+        .unwrap();
 }

@@ -17,7 +17,10 @@ fn missing_file_gives_defaults() {
     let d = dir("missing");
     let s = Settings::load(&d);
     assert_eq!(s, Settings::default());
-    assert_eq!(s.sources, dirs::picture_dir().into_iter().collect::<Vec<_>>());
+    assert_eq!(
+        s.sources,
+        dirs::picture_dir().into_iter().collect::<Vec<_>>()
+    );
     assert!(s.exclusions.is_empty());
 }
 

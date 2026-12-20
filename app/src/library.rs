@@ -5,10 +5,10 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use crate::{settings_page, viewer};
 use adw::prelude::*;
 use chrono::{Datelike, Local, NaiveDate};
 use gtk::{gio, glib};
-use crate::{settings_page, viewer};
 use nexonix_photos_core::format::Format;
 use nexonix_photos_core::group::group_by_day;
 use nexonix_photos_core::index::{Index, Photo};
@@ -35,7 +35,10 @@ struct State {
 }
 
 fn cache_dir() -> PathBuf {
-    dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("nexonix").join("photos")
+    dirs::cache_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("nexonix")
+        .join("photos")
 }
 
 fn day_label(date: NaiveDate) -> String {
@@ -45,9 +48,16 @@ fn day_label(date: NaiveDate) -> String {
     } else if today.pred_opt() == Some(date) {
         "Yesterday".into()
     } else {
-        glib::DateTime::from_local(date.year(), date.month() as i32, date.day() as i32, 0, 0, 0.0)
-            .and_then(|d| d.format("%x"))
-            .map_or_else(|_| date.to_string(), |s| s.to_string())
+        glib::DateTime::from_local(
+            date.year(),
+            date.month() as i32,
+            date.day() as i32,
+            0,
+            0,
+            0.0,
+        )
+        .and_then(|d| d.format("%x"))
+        .map_or_else(|_| date.to_string(), |s| s.to_string())
     }
 }
 
@@ -56,17 +66,25 @@ fn rebuild(state: &State) {
     for group in group_by_day(&state.photos) {
         rows.push(glib::BoxedAnyObject::new(Row::Header(group.date)));
         for chunk in state.photos[group.range].chunks(state.columns) {
-            rows.push(glib::BoxedAnyObject::new(Row::Cells(chunk.iter().map(|p| p.path.clone()).collect())));
+            rows.push(glib::BoxedAnyObject::new(Row::Cells(
+                chunk.iter().map(|p| p.path.clone()).collect(),
+            )));
         }
     }
     state.store.splice(0, state.store.n_items(), &rows);
-    let page = if state.photos.is_empty() && !state.scanning { "empty" } else { "grid" };
+    let page = if state.photos.is_empty() && !state.scanning {
+        "empty"
+    } else {
+        "grid"
+    };
     state.stack.set_visible_child_name(page);
 }
 
 fn load_photos() -> Vec<Photo> {
     let path = cache_dir().join("index.db");
-    Index::open(&path).and_then(|index| index.photos()).unwrap_or_default()
+    Index::open(&path)
+        .and_then(|index| index.photos())
+        .unwrap_or_default()
 }
 
 fn scan() -> Vec<Photo> {
@@ -132,7 +150,10 @@ pub fn thumb_cell(path: &Path, alive: &Arc<AtomicBool>) -> gtk::Overlay {
     let (path, alive) = (path.to_path_buf(), alive.clone());
     glib::spawn_future_local(async move {
         let thumb = gio::spawn_blocking(move || {
-            alive.load(Ordering::Relaxed).then(|| thumbnail(&cache_dir().join("thumbs"), &path).ok()).flatten()
+            alive
+                .load(Ordering::Relaxed)
+                .then(|| thumbnail(&cache_dir().join("thumbs"), &path).ok())
+                .flatten()
         })
         .await;
         if let Ok(Some(file)) = thumb {
@@ -194,7 +215,10 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
         move |_, item| {
             let item = item.downcast_ref::<gtk::ListItem>().expect("list item");
             let row = item.child().and_downcast::<gtk::Box>().expect("row box");
-            let object = item.item().and_downcast::<glib::BoxedAnyObject>().expect("row object");
+            let object = item
+                .item()
+                .and_downcast::<glib::BoxedAnyObject>()
+                .expect("row object");
             let flag = Arc::new(AtomicBool::new(true));
             alive.borrow_mut().insert(item.clone(), flag.clone());
             fill_row(&row, &object.borrow::<Row>(), &flag, &open);
@@ -212,10 +236,20 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
         }
     });
 
-    let list = gtk::ListView::new(Some(gtk::NoSelection::new(Some(store.clone()))), Some(factory));
-    let scroller = gtk::ScrolledWindow::builder().child(&list).hscrollbar_policy(gtk::PolicyType::Never).build();
+    let list = gtk::ListView::new(
+        Some(gtk::NoSelection::new(Some(store.clone()))),
+        Some(factory),
+    );
+    let scroller = gtk::ScrolledWindow::builder()
+        .child(&list)
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .build();
 
-    let add_folder = gtk::Button::builder().label("Add folder").halign(gtk::Align::Center).css_classes(["suggested-action", "pill"]).build();
+    let add_folder = gtk::Button::builder()
+        .label("Add folder")
+        .halign(gtk::Align::Center)
+        .css_classes(["suggested-action", "pill"])
+        .build();
     let empty = adw::StatusPage::builder()
         .icon_name("image-x-generic-symbolic")
         .title("No photos yet")
@@ -233,7 +267,11 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
     refresh.set_tooltip_text(Some("Refresh"));
     let menu = gio::Menu::new();
     menu.append(Some("Settings"), Some("win.settings"));
-    let menu_button = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).primary(true).build();
+    let menu_button = gtk::MenuButton::builder()
+        .icon_name("open-menu-symbolic")
+        .menu_model(&menu)
+        .primary(true)
+        .build();
     let header = adw::HeaderBar::new();
     header.pack_end(&menu_button);
     header.pack_end(&refresh);
@@ -256,8 +294,11 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
     scroller.hadjustment().connect_page_size_notify({
         let state = state.clone();
         move |adj| {
-            let columns = (((adj.page_size() as i32 - 2 * MARGIN + GAP) / (CELL + GAP)).max(1)) as usize;
-            let Ok(mut s) = state.try_borrow_mut() else { return };
+            let columns =
+                (((adj.page_size() as i32 - 2 * MARGIN + GAP) / (CELL + GAP)).max(1)) as usize;
+            let Ok(mut s) = state.try_borrow_mut() else {
+                return;
+            };
             if s.columns != columns {
                 s.columns = columns;
                 rebuild(&s);
@@ -305,8 +346,15 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
     let _ = open.set(Rc::new({
         let (window, nav) = (window.clone(), nav.clone());
         move |path| {
-            let list: Vec<PathBuf> = state.borrow().photos.iter().map(|p| p.path.clone()).collect();
-            let Some(index) = list.iter().position(|p| p == path) else { return };
+            let list: Vec<PathBuf> = state
+                .borrow()
+                .photos
+                .iter()
+                .map(|p| p.path.clone())
+                .collect();
+            let Some(index) = list.iter().position(|p| p == path) else {
+                return;
+            };
             let page = viewer::page(&window, list, index, &nav);
             nav.push(&adw::NavigationPage::new(&page, "Photo"));
         }

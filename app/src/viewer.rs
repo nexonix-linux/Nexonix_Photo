@@ -28,7 +28,10 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     let (list, index) = file.path().map_or_else(
         || (Vec::new(), 0),
         |path| {
-            let mut list = path.parent().and_then(|dir| list_folder(dir).ok()).unwrap_or_default();
+            let mut list = path
+                .parent()
+                .and_then(|dir| list_folder(dir).ok())
+                .unwrap_or_default();
             let index = position(&list, &path).unwrap_or_else(|| {
                 list.push(path);
                 list.len() - 1
@@ -38,8 +41,16 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     );
 
     let nav = adw::NavigationView::new();
-    let window = adw::ApplicationWindow::builder().application(app).default_width(900).default_height(640).content(&nav).build();
-    nav.add(&adw::NavigationPage::new(&page(&window, list, index, &nav), "Photo"));
+    let window = adw::ApplicationWindow::builder()
+        .application(app)
+        .default_width(900)
+        .default_height(640)
+        .content(&nav)
+        .build();
+    nav.add(&adw::NavigationPage::new(
+        &page(&window, list, index, &nav),
+        "Photo",
+    ));
     window
 }
 
@@ -125,7 +136,11 @@ pub fn page(
         move |_| {
             let (window, nav, path) = {
                 let v = viewer.borrow();
-                (v.window.clone(), v.nav.clone(), v.list.get(v.index).cloned())
+                (
+                    v.window.clone(),
+                    v.nav.clone(),
+                    v.list.get(v.index).cloned(),
+                )
             };
             if let Some(dir) = path.as_deref().and_then(Path::parent) {
                 nav.push(&folder_view::page(&window, &nav, dir));
@@ -177,7 +192,9 @@ pub fn page(
             gdk::Key::Right => go(&viewer, true),
             _ => {
                 let canvas = viewer.borrow().canvas.clone();
-                let Some(canvas) = canvas else { return glib::Propagation::Proceed };
+                let Some(canvas) = canvas else {
+                    return glib::Propagation::Proceed;
+                };
                 match key {
                     gdk::Key::plus | gdk::Key::equal | gdk::Key::KP_Add => canvas.zoom_step(true),
                     gdk::Key::minus | gdk::Key::KP_Subtract => canvas.zoom_step(false),
@@ -207,16 +224,36 @@ pub fn page(
 }
 
 fn info_panel(path: &Path) -> gtk::Grid {
-    let grid = gtk::Grid::builder().row_spacing(6).column_spacing(18).margin_top(12).margin_bottom(12).margin_start(12).margin_end(12).build();
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let grid = gtk::Grid::builder()
+        .row_spacing(6)
+        .column_spacing(18)
+        .margin_top(12)
+        .margin_bottom(12)
+        .margin_start(12)
+        .margin_end(12)
+        .build();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let mut rows = vec![("Name", name)];
     if let Ok(details) = details::read(path) {
         rows.extend(details.rows());
     }
     for (i, (label, value)) in rows.into_iter().enumerate() {
-        let key = gtk::Label::builder().label(label).xalign(0.0).valign(gtk::Align::Start).build();
+        let key = gtk::Label::builder()
+            .label(label)
+            .xalign(0.0)
+            .valign(gtk::Align::Start)
+            .build();
         key.add_css_class("dim-label");
-        let value = gtk::Label::builder().label(value).xalign(0.0).selectable(true).wrap(true).max_width_chars(40).build();
+        let value = gtk::Label::builder()
+            .label(value)
+            .xalign(0.0)
+            .selectable(true)
+            .wrap(true)
+            .max_width_chars(40)
+            .build();
         grid.attach(&key, 0, i as i32, 1, 1);
         grid.attach(&value, 1, i as i32, 1, 1);
     }
@@ -252,11 +289,16 @@ fn confirm_trash(viewer: &Rc<RefCell<Viewer>>) {
 fn trash_current(viewer: &Rc<RefCell<Viewer>>) {
     let (path, window, toasts) = {
         let v = viewer.borrow();
-        let Some(path) = v.list.get(v.index).cloned() else { return };
+        let Some(path) = v.list.get(v.index).cloned() else {
+            return;
+        };
         (path, v.window.clone(), v.toasts.clone())
     };
     if let Err(err) = gio::File::for_path(&path).trash(gio::Cancellable::NONE) {
-        toasts.add_toast(adw::Toast::new(&format!("Could not move to trash: {}", err.message())));
+        toasts.add_toast(adw::Toast::new(&format!(
+            "Could not move to trash: {}",
+            err.message()
+        )));
         return;
     }
     let file = {
@@ -326,7 +368,11 @@ fn show(viewer: &Rc<RefCell<Viewer>>, file: &gio::File, forward: bool) {
     v.window.set_title(Some(&name));
     v.title.set_title(&name);
     let len = v.list.len();
-    v.title.set_subtitle(&if len > 1 { format!("{} / {len}", v.index + 1) } else { String::new() });
+    v.title.set_subtitle(&if len > 1 {
+        format!("{} / {len}", v.index + 1)
+    } else {
+        String::new()
+    });
     v.prev.set_sensitive(step(len, v.index, false).is_some());
     v.next.set_sensitive(step(len, v.index, true).is_some());
     v.prev.set_visible(len > 1);

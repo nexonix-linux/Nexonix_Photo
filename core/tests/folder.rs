@@ -9,7 +9,9 @@ fn dir(name: &str) -> PathBuf {
 }
 
 fn names(list: &[PathBuf]) -> Vec<String> {
-    list.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect()
+    list.iter()
+        .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+        .collect()
 }
 
 #[test]
@@ -18,7 +20,10 @@ fn sorts_naturally_ignoring_case() {
     for n in ["img10.jpg", "img2.jpg", "IMG1.png", "b.PNG"] {
         std::fs::write(d.join(n), b"x").unwrap();
     }
-    assert_eq!(names(&list_folder(&d).unwrap()), ["b.PNG", "IMG1.png", "img2.jpg", "img10.jpg"]);
+    assert_eq!(
+        names(&list_folder(&d).unwrap()),
+        ["b.PNG", "IMG1.png", "img2.jpg", "img10.jpg"]
+    );
 }
 
 #[test]

@@ -98,6 +98,6 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: `data/com.nexonix.Photos.desktop` (name "Nexonix Photos", `Exec=nexonix-photos %U`, icon `image-x-generic` until the Nexonix icon pack exists, categories, `MimeType` for the supported types), `debian/` as in `../Nexonix_Welcome/debian` (cargo build, installs the binary and the desktop entry), `Recommends` for the GdkPixbuf loaders that add HEIC, AVIF and WebP in Debian 13 (verify the package names with `apt-cache` in WSL).
   - Done when: `dpkg-buildpackage -b -us -uc` in WSL produces `nexonix-photos_*.deb` and `dpkg-deb --info` shows the dependencies.
 
-- [ ] chore: add the release pipeline
+- [x] chore: add the release pipeline
   - Do: load the `ci` skill and follow `../Nexonix_Welcome/.github/workflows/release.yml` and `../Nexonix_Welcome/scripts/ci.sh` (checks and the `.deb` build in a `debian:13` container, the `.deb` as its own release asset). `cargo fmt --check` and `cargo clippy -- -D warnings` for `core` and `app` go into the check job. Say in docs/PROGRESS.md that the workflow has not run on GitHub.
   - Done when: the workflow file parses as YAML, `scripts/ci.sh check` passes in WSL and no placeholder is left.
