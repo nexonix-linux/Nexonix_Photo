@@ -38,7 +38,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Done when: a first scan, a second scan that reads nothing, an added, a changed and a deleted file, an exclusion, a hidden folder and a tiny image are covered.
   - Check: `cargo test -p nexonix-photos-core --test index`
 
-- [ ] feat: group the index by calendar day
+- [x] feat: group the index by calendar day
   - Do: `core/src/group.rs`: `group_by_day(&[Photo]) -> Vec<DayGroup>` where `DayGroup` has the date and the index range of its photos in the input slice (input already sorted newest first). No label text here: the UI turns dates into "Today", "Yesterday" and locale dates. Tests in `core/tests/group.rs`.
   - Done when: empty input, one day, several days and photos taken just before and after midnight are covered.
   - Check: `cargo test -p nexonix-photos-core --test group`
