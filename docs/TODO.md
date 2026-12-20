@@ -88,7 +88,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: a **Folder view** grid for one folder (natural file name order, no day headers; HEIC, AVIF and SVG show a placeholder and open in the viewer). In the viewer, a "Folder" button (grid icon) opens the folder view of the current photo's folder and a "Library" button (a different icon, not a house) opens the Library; clicking a photo in the folder view opens the viewer with that folder as its list. A viewer opened from a file turns into a window with these screens when one of the buttons is used.
   - Done when: from a photo opened from a file, "Folder" shows all photos of its folder, a click opens one with the folder as its list, and "Library" shows the Library.
 
-- [ ] feat: settings page for sources and exclusions
+- [x] feat: settings page for sources and exclusions
   - Do: a settings page (`Ctrl+,` and a header menu) with two lists, "Photo folders" and "Skipped folders", each with an add button (`gtk::FileDialog`, folders only) and a remove button per row; changes are saved through `core::settings` and start a background rescan. The empty state's "Add folder" opens the same dialog.
   - Done when: adding a folder makes its photos appear and adding it to the skipped list removes them.
 
