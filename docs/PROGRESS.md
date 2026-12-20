@@ -8,3 +8,4 @@ Facts for later sessions that the code does not show.
 - The runner executes `Check:` commands with `cmd.exe`; `wsl` starts in the current folder, so `wsl -d Debian --user root -- sh scripts/check.sh` works as a check.
 - WSLg is not a GNOME session: no system colour scheme setting, no portals. Drag and drop from Windows, the trash and the file chooser may behave differently from a real Nexonix session. Not verified yet: everything visual, the trash in a real session.
 - The author's folder of real photos for manual checks is not set yet; ask for the path (a `/mnt/c/...` folder) before the Library is judged.
+- Viewer windows decode with `gdk::Texture::from_file`; ran in WSLg with a PNG and a broken `.jpg` without errors or warnings, but the window contents were not inspected visually (no screenshot possible from the session).

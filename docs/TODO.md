@@ -50,7 +50,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## feat: viewer
 
-- [ ] feat: open files in viewer windows
+- [x] feat: open files in viewer windows
   - Do: in `app`, handle the `open` signal: `nexonix-photos FILE...` makes one viewer window per file, showing the photo with `gtk::Picture` fitted to the window (use the GTK loaders so HEIC and AVIF work where installed). A file that fails to decode shows an `adw::StatusPage` with the file name and the reason. Without arguments the app shows a placeholder window "Library" (replaced in a later task). The window is an `adw::ApplicationWindow` with an `adw::HeaderBar`.
   - Done when: `nexonix-photos some.jpg` and a broken file both give a sensible window in WSLg.
 
