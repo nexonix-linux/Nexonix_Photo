@@ -13,6 +13,7 @@ struct Viewer {
     window: adw::ApplicationWindow,
     title: adw::WindowTitle,
     overlay: gtk::Overlay,
+    toasts: adw::ToastOverlay,
     prev: gtk::Button,
     next: gtk::Button,
     list: Vec<PathBuf>,
@@ -45,6 +46,9 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     info.set_tooltip_text(Some("Info (I)"));
     info.set_popover(Some(&gtk::Popover::new()));
     header.pack_end(&info);
+    let delete = gtk::Button::from_icon_name("user-trash-symbolic");
+    delete.set_tooltip_text(Some("Move to Trash (Delete)"));
+    header.pack_end(&delete);
     let overlay = gtk::Overlay::new();
     let prev = arrow_button("go-previous-symbolic", gtk::Align::Start);
     let next = arrow_button("go-next-symbolic", gtk::Align::End);
@@ -52,7 +56,9 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     overlay.add_overlay(&next);
     let content = adw::ToolbarView::new();
     content.add_top_bar(&header);
-    content.set_content(Some(&overlay));
+    let toasts = adw::ToastOverlay::new();
+    toasts.set_child(Some(&overlay));
+    content.set_content(Some(&toasts));
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .default_width(900)
@@ -64,6 +70,7 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         window: window.clone(),
         title,
         overlay,
+        toasts,
         prev: prev.clone(),
         next: next.clone(),
         list,
@@ -95,6 +102,11 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         }
     });
 
+    delete.connect_clicked({
+        let viewer = viewer.clone();
+        move |_| confirm_trash(&viewer)
+    });
+
     fullscreen.connect_clicked({
         let window = window.clone();
         move |_| window.set_fullscreened(!window.is_fullscreen())
@@ -108,6 +120,7 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
             gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
             gdk::Key::Escape if window.is_fullscreen() => window.set_fullscreened(false),
             gdk::Key::i | gdk::Key::I if !ctrl => info.popup(),
+            gdk::Key::Delete | gdk::Key::KP_Delete => confirm_trash(&viewer),
             gdk::Key::Left => go(&viewer, false),
             gdk::Key::Right => go(&viewer, true),
             _ => {
@@ -160,6 +173,49 @@ fn arrow_button(icon: &str, align: gtk::Align) -> gtk::Button {
     button.set_margin_start(12);
     button.set_margin_end(12);
     button
+}
+
+fn confirm_trash(viewer: &Rc<RefCell<Viewer>>) {
+    let window = viewer.borrow().window.clone();
+    let dialog = adw::AlertDialog::new(Some("Move to trash?"), None);
+    dialog.add_responses(&[("cancel", "Cancel"), ("trash", "Move to Trash")]);
+    dialog.set_response_appearance("trash", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    let viewer = viewer.clone();
+    dialog.choose(Some(&window), gio::Cancellable::NONE, move |response| {
+        if response == "trash" {
+            trash_current(&viewer);
+        }
+    });
+}
+
+fn trash_current(viewer: &Rc<RefCell<Viewer>>) {
+    let (path, window, toasts) = {
+        let v = viewer.borrow();
+        let Some(path) = v.list.get(v.index).cloned() else { return };
+        (path, v.window.clone(), v.toasts.clone())
+    };
+    if let Err(err) = gio::File::for_path(&path).trash(gio::Cancellable::NONE) {
+        toasts.add_toast(adw::Toast::new(&format!("Could not move to trash: {}", err.message())));
+        return;
+    }
+    let file = {
+        let mut v = viewer.borrow_mut();
+        let index = v.index;
+        v.list.remove(index);
+        v.preloaded = None;
+        if v.list.is_empty() {
+            None
+        } else {
+            v.index = index.min(v.list.len() - 1);
+            Some(gio::File::for_path(&v.list[v.index]))
+        }
+    };
+    match file {
+        Some(file) => show(viewer, &file, true),
+        None => window.close(),
+    }
 }
 
 fn go(viewer: &Rc<RefCell<Viewer>>, forward: bool) {

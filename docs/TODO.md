@@ -70,7 +70,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: `I` and a header button show a sidebar or popover with file name, date taken, size, resolution and camera, using `core::details`; rows with no value are left out.
   - Done when: a photo with EXIF and one without both show a sensible panel.
 
-- [ ] feat: delete a photo to the trash
+- [x] feat: delete a photo to the trash
   - Do: `Delete` and a header button show an `adw::AlertDialog` "Move to trash?" with a destructive "Move to Trash" and a "Cancel"; confirming trashes the file with GIO (`gio::File::trash`) and shows the next photo of the list (the previous one if it was last; an empty list goes back, or closes the window). An error shows a toast. When the Library exists later, the index row is removed with `Index::remove`.
   - Done when: a file in a temporary folder ends up in the trash and the viewer moves on.
 
