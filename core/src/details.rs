@@ -63,3 +63,38 @@ pub fn read(path: &Path) -> io::Result<Details> {
         camera_model: text(Tag::Model),
     })
 }
+
+impl Details {
+    pub fn rows(&self) -> Vec<(&'static str, String)> {
+        let camera = match (&self.camera_make, &self.camera_model) {
+            (Some(make), Some(model)) if model.starts_with(make.as_str()) => Some(model.clone()),
+            (Some(make), Some(model)) => Some(format!("{make} {model}")),
+            (Some(one), None) | (None, Some(one)) => Some(one.clone()),
+            (None, None) => None,
+        };
+        let resolution = self.width.zip(self.height).map(|(w, h)| format!("{w} × {h}"));
+        [
+            Some(("Date taken", self.date_taken.format("%Y-%m-%d %H:%M").to_string())),
+            Some(("Size", file_size(self.file_size))),
+            resolution.map(|r| ("Resolution", r)),
+            camera.map(|c| ("Camera", c)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+}
+
+fn file_size(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["KB", "MB", "GB", "TB"];
+    if bytes < 1000 {
+        return format!("{bytes} B");
+    }
+    let mut value = bytes as f64 / 1000.0;
+    let mut unit = 0;
+    while value >= 1000.0 && unit < UNITS.len() - 1 {
+        value /= 1000.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
+}
