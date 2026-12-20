@@ -8,6 +8,7 @@ use nexonix_photos_core::details;
 use nexonix_photos_core::folder::{list_folder, position, step};
 
 use crate::canvas::Canvas;
+use crate::{folder_view, library};
 
 struct Viewer {
     window: adw::ApplicationWindow,
@@ -16,6 +17,7 @@ struct Viewer {
     toasts: adw::ToastOverlay,
     prev: gtk::Button,
     next: gtk::Button,
+    nav: adw::NavigationView,
     list: Vec<PathBuf>,
     index: usize,
     canvas: Option<Canvas>,
@@ -35,11 +37,29 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         },
     );
 
+    let nav = adw::NavigationView::new();
+    let window = adw::ApplicationWindow::builder().application(app).default_width(900).default_height(640).content(&nav).build();
+    nav.add(&adw::NavigationPage::new(&page(&window, list, index, &nav), "Photo"));
+    window
+}
+
+pub fn page(
+    window: &adw::ApplicationWindow,
+    list: Vec<PathBuf>,
+    index: usize,
+    nav: &adw::NavigationView,
+) -> adw::ToolbarView {
     let title = adw::WindowTitle::new("", "");
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&title));
     let fullscreen = gtk::Button::from_icon_name("view-fullscreen-symbolic");
     fullscreen.set_tooltip_text(Some("Full screen (F11)"));
+    let folder = gtk::Button::from_icon_name("view-grid-symbolic");
+    folder.set_tooltip_text(Some("Folder"));
+    header.pack_start(&folder);
+    let library = gtk::Button::from_icon_name("image-x-generic-symbolic");
+    library.set_tooltip_text(Some("Library"));
+    header.pack_start(&library);
     header.pack_end(&fullscreen);
     let info = gtk::MenuButton::new();
     info.set_icon_name("dialog-information-symbolic");
@@ -59,15 +79,10 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     let toasts = adw::ToastOverlay::new();
     toasts.set_child(Some(&overlay));
     content.set_content(Some(&toasts));
-    let window = adw::ApplicationWindow::builder()
-        .application(app)
-        .default_width(900)
-        .default_height(640)
-        .content(&content)
-        .build();
 
     let viewer = Rc::new(RefCell::new(Viewer {
         window: window.clone(),
+        nav: nav.clone(),
         title,
         overlay,
         toasts,
@@ -78,7 +93,10 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         canvas: None,
         preloaded: None,
     }));
-    show(&viewer, file, true);
+    let first = viewer.borrow().list.get(index).cloned();
+    if let Some(path) = first {
+        show(&viewer, &gio::File::for_path(path), true);
+    }
 
     prev.connect_clicked({
         let viewer = viewer.clone();
@@ -102,6 +120,34 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         }
     });
 
+    folder.connect_clicked({
+        let viewer = viewer.clone();
+        move |_| {
+            let (window, nav, path) = {
+                let v = viewer.borrow();
+                (v.window.clone(), v.nav.clone(), v.list.get(v.index).cloned())
+            };
+            if let Some(dir) = path.as_deref().and_then(Path::parent) {
+                nav.push(&folder_view::page(&window, &nav, dir));
+            }
+        }
+    });
+
+    library.connect_clicked({
+        let viewer = viewer.clone();
+        move |_| {
+            let (window, nav) = {
+                let v = viewer.borrow();
+                (v.window.clone(), v.nav.clone())
+            };
+            if nav.find_page("library").is_some() {
+                nav.pop_to_tag("library");
+            } else {
+                nav.push(&library::nav_page(&window, &nav));
+            }
+        }
+    });
+
     delete.connect_clicked({
         let viewer = viewer.clone();
         move |_| confirm_trash(&viewer)
@@ -119,6 +165,12 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         match key {
             gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
             gdk::Key::Escape if window.is_fullscreen() => window.set_fullscreened(false),
+            gdk::Key::Escape => {
+                let nav = viewer.borrow().nav.clone();
+                if !nav.pop() {
+                    return glib::Propagation::Proceed;
+                }
+            }
             gdk::Key::i | gdk::Key::I if !ctrl => info.popup(),
             gdk::Key::Delete | gdk::Key::KP_Delete => confirm_trash(&viewer),
             gdk::Key::Left => go(&viewer, false),
@@ -143,8 +195,15 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         }
         glib::Propagation::Stop
     });
-    window.add_controller(keys);
-    window
+    content.connect_map({
+        let (window, keys) = (window.clone(), keys.clone());
+        move |_| window.add_controller(keys.clone())
+    });
+    content.connect_unmap({
+        let window = window.clone();
+        move |_| window.remove_controller(&keys)
+    });
+    content
 }
 
 fn info_panel(path: &Path) -> gtk::Grid {
@@ -214,7 +273,12 @@ fn trash_current(viewer: &Rc<RefCell<Viewer>>) {
     };
     match file {
         Some(file) => show(viewer, &file, true),
-        None => window.close(),
+        None => {
+            let nav = viewer.borrow().nav.clone();
+            if !nav.pop() {
+                window.close();
+            }
+        }
     }
 }
 

@@ -76,19 +76,19 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## feat: library
 
-- [ ] feat: library window with the day-grouped grid
+- [x] feat: library window with the day-grouped grid
   - Do: starting without files shows the **Library**: open the index in a background thread, show what it has at once, then scan in the background with a progress indicator and refresh the grid when it ends. Grid sections per day with headers "Today", "Yesterday" and the locale date; the grid is virtualised (for example a list view whose rows are day headers or rows of thumbnails sized to the window width) and loads thumbnails lazily off the UI thread through `core::thumbs`. Formats with no thumbnail do not appear. An empty Library shows an `adw::StatusPage` with a button "Add folder" (wired in a later task). A header button "Refresh" scans again.
   - Done when: a folder of a few thousand generated images shows and scrolls smoothly in WSLg and the day headers are right.
 
-- [ ] feat: open a photo from the library in the same window
+- [x] feat: open a photo from the library in the same window
   - Do: clicking a thumbnail replaces the grid with the viewer inside the same window and a back button; the viewer's **List** is the Library in its order; `Esc` and the back button return to the grid at the same scroll position.
   - Done when: stepping with arrows follows the Library order across day boundaries.
 
-- [ ] feat: folder view and the Folder and Library buttons in the viewer
+- [x] feat: folder view and the Folder and Library buttons in the viewer
   - Do: a **Folder view** grid for one folder (natural file name order, no day headers; HEIC, AVIF and SVG show a placeholder and open in the viewer). In the viewer, a "Folder" button (grid icon) opens the folder view of the current photo's folder and a "Library" button (a different icon, not a house) opens the Library; clicking a photo in the folder view opens the viewer with that folder as its list. A viewer opened from a file turns into a window with these screens when one of the buttons is used.
   - Done when: from a photo opened from a file, "Folder" shows all photos of its folder, a click opens one with the folder as its list, and "Library" shows the Library.
 
-- [ ] feat: settings page for sources and exclusions
+- [x] feat: settings page for sources and exclusions
   - Do: a settings page (`Ctrl+,` and a header menu) with two lists, "Photo folders" and "Skipped folders", each with an add button (`gtk::FileDialog`, folders only) and a remove button per row; changes are saved through `core::settings` and start a background rescan. The empty state's "Add folder" opens the same dialog.
   - Done when: adding a folder makes its photos appear and adding it to the skipped list removes them.
 
