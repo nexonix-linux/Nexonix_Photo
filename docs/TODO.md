@@ -54,7 +54,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Do: in `app`, handle the `open` signal: `nexonix-photos FILE...` makes one viewer window per file, showing the photo with `gtk::Picture` fitted to the window (use the GTK loaders so HEIC and AVIF work where installed). A file that fails to decode shows an `adw::StatusPage` with the file name and the reason. Without arguments the app shows a placeholder window "Library" (replaced in a later task). The window is an `adw::ApplicationWindow` with an `adw::HeaderBar`.
   - Done when: `nexonix-photos some.jpg` and a broken file both give a sensible window in WSLg.
 
-- [ ] feat: zoom and pan
+- [x] feat: zoom and pan
   - Do: wheel and pinch zoom, drag to pan, double click toggles fit and 100%, keys `+`, `-`, `0` (fit) and `1` (100%). Zoom is around the pointer; it never loses the image completely off screen.
   - Done when: a large and a small photo both zoom and pan as described.
 
