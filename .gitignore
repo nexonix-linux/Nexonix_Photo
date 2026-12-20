@@ -1,0 +1,12 @@
+target/
+out/
+*.deb
+*.buildinfo
+*.changes
+debian/.debhelper/
+debian/*.debhelper.log
+debian/*.substvars
+debian/files
+debian/nexonix-photos/
+debian/debhelper-build-stamp
+.factory/

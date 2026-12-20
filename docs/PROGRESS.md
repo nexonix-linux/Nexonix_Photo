@@ -1,0 +1,10 @@
+# Progress notes
+
+Facts for later sessions that the code does not show.
+
+- Debian 13 toolchain in WSL2: rustc 1.85.1, GTK 4.18.6, libadwaita 1.7.6, `libgtk-4-dev` and `libadwaita-1-dev` are installed, `cc` exists. The Windows toolchain is much newer (rustc 1.100), so the workspace pins `rust-version = "1.85"`.
+- Crates for rustc 1.85: `gtk4` 0.10 with `libadwaita` 0.8 (0.9 needs gtk4 0.11 and rustc 1.92), as in `../Nexonix_Welcome`. The lockfile of Welcome was made with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update`; do the same here.
+- The cargo target directory for WSL builds is `/root/nexonix-photos-target` (the working tree is on `/mnt/c`, builds there are slow).
+- The runner executes `Check:` commands with `cmd.exe`; `wsl` starts in the current folder, so `wsl -d Debian --user root -- sh scripts/check.sh` works as a check.
+- WSLg is not a GNOME session: no system colour scheme setting, no portals. Drag and drop from Windows, the trash and the file chooser may behave differently from a real Nexonix session. Not verified yet: everything visual, the trash in a real session.
+- The author's folder of real photos for manual checks is not set yet; ask for the path (a `/mnt/c/...` folder) before the Library is judged.
