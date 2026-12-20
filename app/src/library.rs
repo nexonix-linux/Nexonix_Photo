@@ -8,11 +8,10 @@ use std::sync::Arc;
 use adw::prelude::*;
 use chrono::{Datelike, Local, NaiveDate};
 use gtk::{gio, glib};
-use crate::viewer;
+use crate::{settings_page, viewer};
 use nexonix_photos_core::format::Format;
 use nexonix_photos_core::group::group_by_day;
 use nexonix_photos_core::index::{Index, Photo};
-use nexonix_photos_core::settings::Settings;
 use nexonix_photos_core::thumbs::thumbnail;
 
 const CELL: i32 = 160;
@@ -32,6 +31,7 @@ struct State {
     spinner: gtk::Spinner,
     refresh: gtk::Button,
     scanning: bool,
+    rescan: bool,
 }
 
 fn cache_dir() -> PathBuf {
@@ -70,7 +70,7 @@ fn load_photos() -> Vec<Photo> {
 }
 
 fn scan() -> Vec<Photo> {
-    let settings = Settings::load(&dirs::config_dir().unwrap_or_default());
+    let settings = settings_page::load();
     let Ok(mut index) = Index::open(&cache_dir().join("index.db")) else {
         return Vec::new();
     };
@@ -84,9 +84,11 @@ fn start_scan(state: &Rc<RefCell<State>>) {
     {
         let mut s = state.borrow_mut();
         if s.scanning {
+            s.rescan = true;
             return;
         }
         s.scanning = true;
+        s.rescan = false;
         s.spinner.set_visible(true);
         s.spinner.start();
         s.refresh.set_sensitive(false);
@@ -94,13 +96,19 @@ fn start_scan(state: &Rc<RefCell<State>>) {
     let state = state.clone();
     glib::spawn_future_local(async move {
         let photos = gio::spawn_blocking(scan).await.unwrap_or_default();
-        let mut s = state.borrow_mut();
-        s.scanning = false;
-        s.spinner.stop();
-        s.spinner.set_visible(false);
-        s.refresh.set_sensitive(true);
-        s.photos = photos;
-        rebuild(&s);
+        let rescan = {
+            let mut s = state.borrow_mut();
+            s.scanning = false;
+            s.spinner.stop();
+            s.spinner.set_visible(false);
+            s.refresh.set_sensitive(true);
+            s.photos = photos;
+            rebuild(&s);
+            s.rescan
+        };
+        if rescan {
+            start_scan(&state);
+        }
     });
 }
 
@@ -207,11 +215,12 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
     let list = gtk::ListView::new(Some(gtk::NoSelection::new(Some(store.clone()))), Some(factory));
     let scroller = gtk::ScrolledWindow::builder().child(&list).hscrollbar_policy(gtk::PolicyType::Never).build();
 
+    let add_folder = gtk::Button::builder().label("Add folder").halign(gtk::Align::Center).css_classes(["suggested-action", "pill"]).build();
     let empty = adw::StatusPage::builder()
         .icon_name("image-x-generic-symbolic")
         .title("No photos yet")
         .description("Add a folder with photos to see them here.")
-        .child(&gtk::Button::builder().label("Add folder").halign(gtk::Align::Center).css_classes(["suggested-action", "pill"]).build())
+        .child(&add_folder)
         .build();
     let stack = gtk::Stack::new();
     stack.add_named(&scroller, Some("grid"));
@@ -222,7 +231,11 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
     spinner.set_tooltip_text(Some("Looking for new photos"));
     let refresh = gtk::Button::from_icon_name("view-refresh-symbolic");
     refresh.set_tooltip_text(Some("Refresh"));
+    let menu = gio::Menu::new();
+    menu.append(Some("Settings"), Some("win.settings"));
+    let menu_button = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).primary(true).build();
     let header = adw::HeaderBar::new();
+    header.pack_end(&menu_button);
     header.pack_end(&refresh);
     header.pack_end(&spinner);
     let content = adw::ToolbarView::new();
@@ -237,6 +250,7 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
         spinner,
         refresh: refresh.clone(),
         scanning: true,
+        rescan: false,
     }));
 
     scroller.hadjustment().connect_page_size_notify({
@@ -254,6 +268,25 @@ pub fn nav_page(window: &adw::ApplicationWindow, nav: &adw::NavigationView) -> a
         let state = state.clone();
         move |_| start_scan(&state)
     });
+
+    let changed: Rc<dyn Fn()> = Rc::new({
+        let state = state.clone();
+        move || start_scan(&state)
+    });
+    add_folder.connect_clicked({
+        let (window, changed) = (window.clone(), changed.clone());
+        move |_| settings_page::add_source(&window, changed.clone())
+    });
+    let settings = gio::SimpleAction::new("settings", None);
+    settings.connect_activate({
+        let (window, nav) = (window.clone(), nav.clone());
+        move |_, _| {
+            if nav.visible_page_tag().as_deref() != Some("settings") {
+                nav.push(&settings_page::page(&window, changed.clone()));
+            }
+        }
+    });
+    window.add_action(&settings);
 
     glib::spawn_future_local({
         let state = state.clone();
