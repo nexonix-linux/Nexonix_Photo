@@ -43,7 +43,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
   - Done when: empty input, one day, several days and photos taken just before and after midnight are covered.
   - Check: `cargo test -p nexonix-photos-core --test group`
 
-- [ ] feat: make and cache thumbnails
+- [x] feat: make and cache thumbnails
   - Do: `core/src/thumbs.rs`: `thumbnail(cache_dir, path)` returns the path of a thumbnail file, creating it when missing: longest side 256 px, EXIF orientation applied, JPEG (PNG when the source has transparency), the file name is a hash of path, modified time and size (use `blake3`). A source that changed gets a new thumbnail; unreadable or non-library files return an error. Tests in `core/tests/thumbs.rs`.
   - Done when: size, orientation, reuse of an existing thumbnail (the file is not rewritten) and a changed source are covered.
   - Check: `cargo test -p nexonix-photos-core --test thumbs`
