@@ -1,6 +1,6 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -10,6 +10,7 @@ use chrono::{Datelike, Local, NaiveDate};
 use gtk::{gio, glib};
 use nexonix_photos_core::group::group_by_day;
 use nexonix_photos_core::index::{Index, Photo};
+use crate::viewer;
 use nexonix_photos_core::settings::Settings;
 use nexonix_photos_core::thumbs::thumbnail;
 
@@ -102,7 +103,9 @@ fn start_scan(state: &Rc<RefCell<State>>) {
     });
 }
 
-fn fill_row(row: &gtk::Box, data: &Row, alive: &Arc<AtomicBool>) {
+type Open = Rc<dyn Fn(&Path)>;
+
+fn fill_row(row: &gtk::Box, data: &Row, alive: &Arc<AtomicBool>, open: &Rc<OnceCell<Open>>) {
     while let Some(child) = row.first_child() {
         row.remove(&child);
     }
@@ -124,6 +127,16 @@ fn fill_row(row: &gtk::Box, data: &Row, alive: &Arc<AtomicBool>) {
                 picture.set_overflow(gtk::Overflow::Hidden);
                 picture.add_css_class("card");
                 line.append(&picture);
+                let click = gtk::GestureClick::new();
+                click.connect_released({
+                    let (path, open) = (path.clone(), open.clone());
+                    move |_, _, _, _| {
+                        if let Some(open) = open.get() {
+                            open(&path);
+                        }
+                    }
+                });
+                picture.add_controller(click);
                 let (path, alive, picture) = (path.clone(), alive.clone(), picture.clone());
                 glib::spawn_future_local(async move {
                     let thumb = gio::spawn_blocking(move || {
@@ -145,6 +158,7 @@ fn fill_row(row: &gtk::Box, data: &Row, alive: &Arc<AtomicBool>) {
 pub fn window(app: &adw::Application) -> adw::ApplicationWindow {
     let store = gio::ListStore::new::<glib::BoxedAnyObject>();
     let alive: Rc<RefCell<HashMap<gtk::ListItem, Arc<AtomicBool>>>> = Rc::default();
+    let open: Rc<OnceCell<Open>> = Rc::default();
 
     let factory = gtk::SignalListItemFactory::new();
     factory.connect_setup(|_, item| {
@@ -155,14 +169,14 @@ pub fn window(app: &adw::Application) -> adw::ApplicationWindow {
         item.set_child(Some(&row));
     });
     factory.connect_bind({
-        let alive = alive.clone();
+        let (alive, open) = (alive.clone(), open.clone());
         move |_, item| {
             let item = item.downcast_ref::<gtk::ListItem>().expect("list item");
             let row = item.child().and_downcast::<gtk::Box>().expect("row box");
             let object = item.item().and_downcast::<glib::BoxedAnyObject>().expect("row object");
             let flag = Arc::new(AtomicBool::new(true));
             alive.borrow_mut().insert(item.clone(), flag.clone());
-            fill_row(&row, &object.borrow::<Row>(), &flag);
+            fill_row(&row, &object.borrow::<Row>(), &flag, &open);
         }
     });
     factory.connect_unbind(move |_, item| {
@@ -242,11 +256,23 @@ pub fn window(app: &adw::Application) -> adw::ApplicationWindow {
         }
     });
 
-    adw::ApplicationWindow::builder()
+    let nav = adw::NavigationView::new();
+    nav.add(&adw::NavigationPage::new(&content, "Nexonix Photos"));
+    let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("Nexonix Photos")
         .default_width(900)
         .default_height(640)
-        .content(&content)
-        .build()
+        .content(&nav)
+        .build();
+    let _ = open.set(Rc::new({
+        let (window, nav) = (window.clone(), nav.clone());
+        move |path| {
+            let list: Vec<PathBuf> = state.borrow().photos.iter().map(|p| p.path.clone()).collect();
+            let Some(index) = list.iter().position(|p| p == path) else { return };
+            let page = viewer::page(&window, list, index, Some(nav.clone()));
+            nav.push(&adw::NavigationPage::new(&page, "Photo"));
+        }
+    }));
+    window
 }

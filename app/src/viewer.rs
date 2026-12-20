@@ -16,6 +16,7 @@ struct Viewer {
     toasts: adw::ToastOverlay,
     prev: gtk::Button,
     next: gtk::Button,
+    nav: Option<adw::NavigationView>,
     list: Vec<PathBuf>,
     index: usize,
     canvas: Option<Canvas>,
@@ -35,6 +36,17 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         },
     );
 
+    let window = adw::ApplicationWindow::builder().application(app).default_width(900).default_height(640).build();
+    window.set_content(Some(&page(&window, list, index, None)));
+    window
+}
+
+pub fn page(
+    window: &adw::ApplicationWindow,
+    list: Vec<PathBuf>,
+    index: usize,
+    nav: Option<adw::NavigationView>,
+) -> adw::ToolbarView {
     let title = adw::WindowTitle::new("", "");
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&title));
@@ -59,15 +71,10 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
     let toasts = adw::ToastOverlay::new();
     toasts.set_child(Some(&overlay));
     content.set_content(Some(&toasts));
-    let window = adw::ApplicationWindow::builder()
-        .application(app)
-        .default_width(900)
-        .default_height(640)
-        .content(&content)
-        .build();
 
     let viewer = Rc::new(RefCell::new(Viewer {
         window: window.clone(),
+        nav,
         title,
         overlay,
         toasts,
@@ -78,7 +85,10 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         canvas: None,
         preloaded: None,
     }));
-    show(&viewer, file, true);
+    let first = viewer.borrow().list.get(index).cloned();
+    if let Some(path) = first {
+        show(&viewer, &gio::File::for_path(path), true);
+    }
 
     prev.connect_clicked({
         let viewer = viewer.clone();
@@ -119,6 +129,12 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         match key {
             gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
             gdk::Key::Escape if window.is_fullscreen() => window.set_fullscreened(false),
+            gdk::Key::Escape => match viewer.borrow().nav.clone() {
+                Some(nav) => {
+                    nav.pop();
+                }
+                None => return glib::Propagation::Proceed,
+            },
             gdk::Key::i | gdk::Key::I if !ctrl => info.popup(),
             gdk::Key::Delete | gdk::Key::KP_Delete => confirm_trash(&viewer),
             gdk::Key::Left => go(&viewer, false),
@@ -143,8 +159,12 @@ pub fn window(app: &adw::Application, file: &gio::File) -> adw::ApplicationWindo
         }
         glib::Propagation::Stop
     });
-    window.add_controller(keys);
-    window
+    window.add_controller(keys.clone());
+    content.connect_unmap({
+        let window = window.clone();
+        move |_| window.remove_controller(&keys)
+    });
+    content
 }
 
 fn info_panel(path: &Path) -> gtk::Grid {
@@ -214,7 +234,15 @@ fn trash_current(viewer: &Rc<RefCell<Viewer>>) {
     };
     match file {
         Some(file) => show(viewer, &file, true),
-        None => window.close(),
+        None => {
+            let nav = viewer.borrow().nav.clone();
+            match nav {
+                Some(nav) => {
+                    nav.pop();
+                }
+                None => window.close(),
+            }
+        }
     }
 }
 
