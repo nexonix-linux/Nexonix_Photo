@@ -28,22 +28,22 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## feat: settings, index and thumbnails
 
-- [ ] feat: store the source folders and exclusions
+- [x] feat: store the source folders and exclusions
   - Do: `core/src/settings.rs`: `Settings { sources, exclusions }` (lists of paths), default source is the user's Pictures folder from the `dirs` crate. Load and save as JSON in `<config dir>/nexonix/photos/settings.json` (the base directory is a parameter so tests use a temporary folder); a missing or broken file gives the defaults; saving writes a temporary file and renames it. Tests in `core/tests/settings.rs`.
   - Done when: defaults, a round trip and a corrupt file are covered.
   - Check: `cargo test -p nexonix-photos-core --test settings`
 
-- [ ] feat: build the SQLite index with an incremental scan
+- [x] feat: build the SQLite index with an incremental scan
   - Do: `core/src/index.rs` with `rusqlite` (feature `bundled`) and `walkdir`. `Index::open(path)` creates the table (path, folder, modified time, size, date taken, width, height). `scan(&mut self, settings, on_progress)` walks every source folder, skips hidden directories (name starts with `.`), the exclusions, files that are not library formats, and images under 64 x 64 pixels; a file whose modified time and size match its row is not read again; rows of files that vanished are deleted. `remove(path)` deletes one row. `photos()` returns all rows newest first by date taken (ties by path). The database is derived data: if it cannot be opened or its schema version differs, delete and recreate it. Tests in `core/tests/index.rs` with generated images in a temporary tree.
   - Done when: a first scan, a second scan that reads nothing, an added, a changed and a deleted file, an exclusion, a hidden folder and a tiny image are covered.
   - Check: `cargo test -p nexonix-photos-core --test index`
 
-- [ ] feat: group the index by calendar day
+- [x] feat: group the index by calendar day
   - Do: `core/src/group.rs`: `group_by_day(&[Photo]) -> Vec<DayGroup>` where `DayGroup` has the date and the index range of its photos in the input slice (input already sorted newest first). No label text here: the UI turns dates into "Today", "Yesterday" and locale dates. Tests in `core/tests/group.rs`.
   - Done when: empty input, one day, several days and photos taken just before and after midnight are covered.
   - Check: `cargo test -p nexonix-photos-core --test group`
 
-- [ ] feat: make and cache thumbnails
+- [x] feat: make and cache thumbnails
   - Do: `core/src/thumbs.rs`: `thumbnail(cache_dir, path)` returns the path of a thumbnail file, creating it when missing: longest side 256 px, EXIF orientation applied, JPEG (PNG when the source has transparency), the file name is a hash of path, modified time and size (use `blake3`). A source that changed gets a new thumbnail; unreadable or non-library files return an error. Tests in `core/tests/thumbs.rs`.
   - Done when: size, orientation, reuse of an existing thumbnail (the file is not rewritten) and a changed source are covered.
   - Check: `cargo test -p nexonix-photos-core --test thumbs`
