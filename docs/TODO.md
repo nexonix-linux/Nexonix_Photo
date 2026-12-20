@@ -11,7 +11,7 @@ Core tasks have a check that runs their integration test file (`core/tests/<name
 
 ## feat: photo files in the core
 
-- [ ] feat: recognise the photo formats
+- [x] feat: recognise the photo formats
   - Do: `core/src/format.rs`: an enum of the formats in docs/SPEC.md, `Format::from_path` (extension, case-insensitive; `jpg`, `jpeg`, `tif`, `tiff`, `heic`, `heif`), `is_library_format()` (JPEG, PNG, GIF, WebP, BMP, TIFF) and `is_viewer_format()` (all). Tests in `core/tests/format.rs`.
   - Done when: paths like `A.JPG`, `b.webp`, `c.heic`, `d.txt`, `e` and `f.cr2` are classified as the SPEC says.
   - Check: `cargo test -p nexonix-photos-core --test format`
