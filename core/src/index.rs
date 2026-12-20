@@ -73,10 +73,16 @@ impl Index {
     }
 
     /// Returns how many files were read (new or changed). `on_progress` gets the number of files looked at so far.
-    pub fn scan(&mut self, settings: &Settings, mut on_progress: impl FnMut(usize)) -> rusqlite::Result<usize> {
+    pub fn scan(
+        &mut self,
+        settings: &Settings,
+        mut on_progress: impl FnMut(usize),
+    ) -> rusqlite::Result<usize> {
         let known: HashMap<String, (i64, u64)> = {
             let mut stmt = self.db.prepare("SELECT path, modified, size FROM photos")?;
-            let rows = stmt.query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get::<_, i64>(2)? as u64))))?;
+            let rows = stmt.query_map([], |r| {
+                Ok((r.get(0)?, (r.get(1)?, r.get::<_, i64>(2)? as u64)))
+            })?;
             rows.collect::<rusqlite::Result<_>>()?
         };
 
@@ -85,13 +91,20 @@ impl Index {
         let mut looked_at = 0;
         let mut read = 0;
         for source in &settings.sources {
-            let walker = WalkDir::new(source).follow_links(false).into_iter().filter_entry(|e| {
-                let hidden = e.depth() > 0 && e.file_type().is_dir() && e.file_name().to_string_lossy().starts_with('.');
-                !hidden && !settings.exclusions.iter().any(|x| e.path().starts_with(x))
-            });
+            let walker = WalkDir::new(source)
+                .follow_links(false)
+                .into_iter()
+                .filter_entry(|e| {
+                    let hidden = e.depth() > 0
+                        && e.file_type().is_dir()
+                        && e.file_name().to_string_lossy().starts_with('.');
+                    !hidden && !settings.exclusions.iter().any(|x| e.path().starts_with(x))
+                });
             for entry in walker.flatten() {
                 let path = entry.path();
-                if !entry.file_type().is_file() || !Format::from_path(path).is_some_and(Format::is_library_format) {
+                if !entry.file_type().is_file()
+                    || !Format::from_path(path).is_some_and(Format::is_library_format)
+                {
                     continue;
                 }
                 let key = path.to_string_lossy().into_owned();
@@ -139,7 +152,10 @@ impl Index {
     }
 
     pub fn remove(&self, path: &Path) -> rusqlite::Result<()> {
-        self.db.execute("DELETE FROM photos WHERE path = ?1", [path.to_string_lossy()])?;
+        self.db.execute(
+            "DELETE FROM photos WHERE path = ?1",
+            [path.to_string_lossy()],
+        )?;
         Ok(())
     }
 

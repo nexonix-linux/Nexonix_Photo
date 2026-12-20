@@ -31,18 +31,29 @@ mod imp {
 
     impl WidgetImpl for Canvas {
         fn size_allocate(&self, width: i32, height: i32, _baseline: i32) {
-            self.obj().update((width as f64, height as f64), |view, viewport| view.resize(viewport));
+            self.obj()
+                .update((width as f64, height as f64), |view, viewport| {
+                    view.resize(viewport)
+                });
         }
 
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
             let obj = self.obj();
-            let (Some(texture), Some(view)) = (self.texture.borrow().clone(), self.view.get()) else {
+            let (Some(texture), Some(view)) = (self.texture.borrow().clone(), self.view.get())
+            else {
                 return;
             };
             let (width, height) = (obj.width() as f64, obj.height() as f64);
             let (scale, offset) = (view.scale(), view.offset());
-            let (iw, ih) = (texture.width() as f64 * scale, texture.height() as f64 * scale);
-            let filter = if scale < 1.0 { gsk::ScalingFilter::Trilinear } else { gsk::ScalingFilter::Linear };
+            let (iw, ih) = (
+                texture.width() as f64 * scale,
+                texture.height() as f64 * scale,
+            );
+            let filter = if scale < 1.0 {
+                gsk::ScalingFilter::Trilinear
+            } else {
+                gsk::ScalingFilter::Linear
+            };
             snapshot.translate(&graphene::Point::new(
                 (width / 2.0 + offset.0) as f32,
                 (height / 2.0 + offset.1) as f32,
@@ -78,7 +89,8 @@ impl Canvas {
 
     pub fn rotate(&self, clockwise: bool) {
         let imp = self.imp();
-        imp.quarters.set((imp.quarters.get() + if clockwise { 1 } else { 3 }) % 4);
+        imp.quarters
+            .set((imp.quarters.get() + if clockwise { 1 } else { 3 }) % 4);
         imp.view.set(None);
         self.fit();
     }
@@ -88,11 +100,15 @@ impl Canvas {
     }
 
     pub fn actual_size(&self) {
-        self.update(self.viewport(), |view, viewport| view.zoom_to(viewport, (0.0, 0.0), 1.0));
+        self.update(self.viewport(), |view, viewport| {
+            view.zoom_to(viewport, (0.0, 0.0), 1.0)
+        });
     }
 
     pub fn zoom_step(&self, zoom_in: bool) {
-        self.update(self.viewport(), |view, viewport| view.zoom_step(viewport, (0.0, 0.0), zoom_in));
+        self.update(self.viewport(), |view, viewport| {
+            view.zoom_step(viewport, (0.0, 0.0), zoom_in)
+        });
     }
 
     fn viewport(&self) -> (f64, f64) {
@@ -101,20 +117,29 @@ impl Canvas {
 
     fn update(&self, viewport: (f64, f64), change: impl FnOnce(&mut View, (f64, f64))) {
         let imp = self.imp();
-        let Some(texture) = imp.texture.borrow().clone() else { return };
+        let Some(texture) = imp.texture.borrow().clone() else {
+            return;
+        };
         if viewport.0 < 1.0 || viewport.1 < 1.0 {
             return;
         }
         let image = (texture.width() as f64, texture.height() as f64);
-        let image = if imp.quarters.get() % 2 == 1 { (image.1, image.0) } else { image };
+        let image = if imp.quarters.get() % 2 == 1 {
+            (image.1, image.0)
+        } else {
+            image
+        };
         let mut view = imp.view.get().unwrap_or_else(|| View::new(image, viewport));
         change(&mut view, viewport);
         imp.view.set(Some(view));
         self.queue_draw();
     }
 
-    fn from_center(&self, x: f64, y: f64) -> (f64, f64) {
-        (x - self.width() as f64 / 2.0, y - self.height() as f64 / 2.0)
+    fn relative_to_center(&self, x: f64, y: f64) -> (f64, f64) {
+        (
+            x - self.width() as f64 / 2.0,
+            y - self.height() as f64 / 2.0,
+        )
     }
 
     fn connect_gestures(&self) {
@@ -131,7 +156,7 @@ impl Canvas {
             let canvas = self.clone();
             move |_, _, dy| {
                 let at = pointer.get();
-                let at = canvas.from_center(at.0, at.1);
+                let at = canvas.relative_to_center(at.0, at.1);
                 canvas.update(canvas.viewport(), |view, viewport| {
                     view.zoom_by(viewport, at, WHEEL_STEP.powf(-dy));
                 });
@@ -150,7 +175,7 @@ impl Canvas {
             let canvas = self.clone();
             move |gesture, factor| {
                 let (x, y) = gesture.bounding_box_center().unwrap_or((0.0, 0.0));
-                let at = canvas.from_center(x, y);
+                let at = canvas.relative_to_center(x, y);
                 canvas.update(canvas.viewport(), |view, viewport| {
                     view.zoom_to(viewport, at, pinch_start.get() * factor);
                 });
@@ -168,7 +193,9 @@ impl Canvas {
             let canvas = self.clone();
             move |_, dx, dy| {
                 let prev = last.replace((dx, dy));
-                canvas.update(canvas.viewport(), |view, viewport| view.pan(viewport, dx - prev.0, dy - prev.1));
+                canvas.update(canvas.viewport(), |view, viewport| {
+                    view.pan(viewport, dx - prev.0, dy - prev.1)
+                });
             }
         });
         self.add_controller(drag);
@@ -178,8 +205,10 @@ impl Canvas {
             let canvas = self.clone();
             move |_, presses, x, y| {
                 if presses == 2 {
-                    let at = canvas.from_center(x, y);
-                    canvas.update(canvas.viewport(), |view, viewport| view.toggle(viewport, at));
+                    let at = canvas.relative_to_center(x, y);
+                    canvas.update(canvas.viewport(), |view, viewport| {
+                        view.toggle(viewport, at)
+                    });
                 }
             }
         });

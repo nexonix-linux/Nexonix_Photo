@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Nexonix Photos
+Comment=View and browse your photos
+Exec=nexonix-photos %U
+Icon=com.nexonix.Photos
+Terminal=false
+Categories=GNOME;GTK;Graphics;Viewer;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/bmp;image/tiff;image/avif;image/heic;image/heif;image/svg+xml;
+StartupNotify=true

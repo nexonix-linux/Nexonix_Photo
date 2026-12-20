@@ -11,10 +11,20 @@ use nexonix_photos_core::folder::list_folder;
 
 use crate::{library, viewer};
 
-pub fn page(window: &adw::ApplicationWindow, nav: &adw::NavigationView, dir: &Path) -> adw::NavigationPage {
+pub fn page(
+    window: &adw::ApplicationWindow,
+    nav: &adw::NavigationView,
+    dir: &Path,
+) -> adw::NavigationPage {
     let list = list_folder(dir).unwrap_or_default();
     let store = gio::ListStore::new::<glib::BoxedAnyObject>();
-    store.extend_from_slice(&list.iter().cloned().map(glib::BoxedAnyObject::new).collect::<Vec<_>>());
+    store.extend_from_slice(
+        &list
+            .iter()
+            .cloned()
+            .map(glib::BoxedAnyObject::new)
+            .collect::<Vec<_>>(),
+    );
 
     let alive: Rc<RefCell<HashMap<gtk::ListItem, Arc<AtomicBool>>>> = Rc::default();
     let factory = gtk::SignalListItemFactory::new();
@@ -22,7 +32,10 @@ pub fn page(window: &adw::ApplicationWindow, nav: &adw::NavigationView, dir: &Pa
         let alive = alive.clone();
         move |_, item| {
             let item = item.downcast_ref::<gtk::ListItem>().expect("list item");
-            let object = item.item().and_downcast::<glib::BoxedAnyObject>().expect("path object");
+            let object = item
+                .item()
+                .and_downcast::<glib::BoxedAnyObject>()
+                .expect("path object");
             let flag = Arc::new(AtomicBool::new(true));
             alive.borrow_mut().insert(item.clone(), flag.clone());
             let cell = library::thumb_cell(&object.borrow::<PathBuf>(), &flag);
@@ -53,18 +66,27 @@ pub fn page(window: &adw::ApplicationWindow, nav: &adw::NavigationView, dir: &Pa
             nav.push(&adw::NavigationPage::new(&page, "Photo"));
         }
     });
-    let scroller = gtk::ScrolledWindow::builder().child(&grid).hscrollbar_policy(gtk::PolicyType::Never).build();
+    let scroller = gtk::ScrolledWindow::builder()
+        .child(&grid)
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .build();
 
     let content = adw::ToolbarView::new();
     content.add_top_bar(&adw::HeaderBar::new());
     if store_is_empty(&grid) {
         content.set_content(Some(
-            &adw::StatusPage::builder().icon_name("folder-symbolic").title("No photos in this folder").build(),
+            &adw::StatusPage::builder()
+                .icon_name("folder-symbolic")
+                .title("No photos in this folder")
+                .build(),
         ));
     } else {
         content.set_content(Some(&scroller));
     }
-    let name = dir.file_name().map_or_else(|| dir.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned());
+    let name = dir.file_name().map_or_else(
+        || dir.to_string_lossy().into_owned(),
+        |n| n.to_string_lossy().into_owned(),
+    );
     adw::NavigationPage::new(&content, &name)
 }
 

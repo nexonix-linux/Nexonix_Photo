@@ -14,7 +14,10 @@ pub fn group_by_day(photos: &[Photo]) -> Vec<DayGroup> {
         let date = photo.date_taken.date();
         match groups.last_mut() {
             Some(group) if group.date == date => group.range.end = i + 1,
-            _ => groups.push(DayGroup { date, range: i..i + 1 }),
+            _ => groups.push(DayGroup {
+                date,
+                range: i..i + 1,
+            }),
         }
     }
     groups

@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_auto_build:
+	cargo build --release --locked -p nexonix-photos
+
+override_dh_auto_install:
+	install -Dm755 target/release/nexonix-photos debian/nexonix-photos/usr/bin/nexonix-photos
+	install -Dm644 data/com.nexonix.Photos.desktop debian/nexonix-photos/usr/share/applications/com.nexonix.Photos.desktop
+	install -Dm644 assets/icon/icon.svg debian/nexonix-photos/usr/share/icons/hicolor/scalable/apps/com.nexonix.Photos.svg
+
+override_dh_auto_clean:
+	rm -rf target
+
+override_dh_auto_test:
+
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym

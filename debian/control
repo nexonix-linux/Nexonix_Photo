@@ -1,0 +1,15 @@
+Source: nexonix-photos
+Section: graphics
+Priority: optional
+Maintainer: Nexonix Linux <packages@nexonix.invalid>
+Build-Depends: debhelper-compat (= 13), cargo, rustc (>= 1.85), libgtk-4-dev, libadwaita-1-dev, pkg-config
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: nexonix-photos
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: webp-pixbuf-loader, heif-gdk-pixbuf, libheif-plugin-libde265, libheif-plugin-aomdec
+Description: Photo viewer and date-grouped library for Nexonix Linux
+ Opens photos from the file manager and shows the photos of chosen folders
+ grouped by date. HEIC, AVIF and WebP need the recommended GdkPixbuf loaders.

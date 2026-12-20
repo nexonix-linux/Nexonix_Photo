@@ -10,13 +10,24 @@ fn dir(name: &str) -> PathBuf {
 }
 
 fn half_red_half_blue(w: u32, h: u32) -> RgbImage {
-    RgbImage::from_fn(w, h, |x, _| if x < w / 2 { image::Rgb([255, 0, 0]) } else { image::Rgb([0, 0, 255]) })
+    RgbImage::from_fn(w, h, |x, _| {
+        if x < w / 2 {
+            image::Rgb([255, 0, 0])
+        } else {
+            image::Rgb([0, 0, 255])
+        }
+    })
 }
 
 fn jpeg(img: &RgbImage, orientation: Option<u16>) -> Vec<u8> {
     let mut out = Vec::new();
     JpegEncoder::new_with_quality(&mut out, 95)
-        .write_image(img.as_raw(), img.width(), img.height(), ExtendedColorType::Rgb8)
+        .write_image(
+            img.as_raw(),
+            img.width(),
+            img.height(),
+            ExtendedColorType::Rgb8,
+        )
         .unwrap();
     let Some(o) = orientation else { return out };
     let mut tiff = b"MM\0\x2A\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01".to_vec();
@@ -56,15 +67,23 @@ fn exif_orientation_is_applied() {
     assert_eq!(img.dimensions(), (128, 256));
     let top = img.get_pixel(64, 20);
     let bottom = img.get_pixel(64, 235);
-    assert!(top[0] > 200 && top[2] < 60, "left half must end up on top: {top:?}");
-    assert!(bottom[2] > 200 && bottom[0] < 60, "right half must end up at the bottom: {bottom:?}");
+    assert!(
+        top[0] > 200 && top[2] < 60,
+        "left half must end up on top: {top:?}"
+    );
+    assert!(
+        bottom[2] > 200 && bottom[0] < 60,
+        "right half must end up at the bottom: {bottom:?}"
+    );
 }
 
 #[test]
 fn image_with_alpha_gives_png() {
     let d = dir("alpha");
     let src = d.join("a.png");
-    RgbaImage::from_pixel(512, 512, image::Rgba([1, 2, 3, 100])).save(&src).unwrap();
+    RgbaImage::from_pixel(512, 512, image::Rgba([1, 2, 3, 100]))
+        .save(&src)
+        .unwrap();
     let thumb = thumbnail(&d.join("cache"), &src).unwrap();
     assert_eq!(thumb.extension().unwrap(), "png");
     assert_eq!(image::image_dimensions(&thumb).unwrap(), (256, 256));

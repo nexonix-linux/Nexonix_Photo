@@ -18,9 +18,11 @@ pub struct Details {
 
 pub fn read(path: &Path) -> io::Result<Details> {
     let meta = std::fs::metadata(path)?;
-    let exif = File::open(path)
-        .ok()
-        .and_then(|f| Reader::new().read_from_container(&mut BufReader::new(f)).ok());
+    let exif = File::open(path).ok().and_then(|f| {
+        Reader::new()
+            .read_from_container(&mut BufReader::new(f))
+            .ok()
+    });
 
     let text = |tag| {
         let field = exif.as_ref()?.get_field(tag, In::PRIMARY)?;
@@ -41,15 +43,20 @@ pub fn read(path: &Path) -> io::Result<Details> {
         })
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "no date for the file"))?;
 
-    let (mut width, mut height) = match ImageReader::open(path)?.with_guessed_format()?.into_dimensions() {
+    let (mut width, mut height) = match ImageReader::open(path)?
+        .with_guessed_format()?
+        .into_dimensions()
+    {
         Ok((w, h)) => (Some(w), Some(h)),
         Err(_) if Format::from_path(path).is_some_and(|f| !f.is_library_format()) => (None, None),
         Err(e) => return Err(io::Error::new(io::ErrorKind::InvalidData, e)),
     };
 
-    let orientation = exif
-        .as_ref()
-        .and_then(|e| e.get_field(Tag::Orientation, In::PRIMARY)?.value.get_uint(0));
+    let orientation = exif.as_ref().and_then(|e| {
+        e.get_field(Tag::Orientation, In::PRIMARY)?
+            .value
+            .get_uint(0)
+    });
     if matches!(orientation, Some(5..=8)) {
         std::mem::swap(&mut width, &mut height);
     }
@@ -72,9 +79,15 @@ impl Details {
             (Some(one), None) | (None, Some(one)) => Some(one.clone()),
             (None, None) => None,
         };
-        let resolution = self.width.zip(self.height).map(|(w, h)| format!("{w} × {h}"));
+        let resolution = self
+            .width
+            .zip(self.height)
+            .map(|(w, h)| format!("{w} × {h}"));
         [
-            Some(("Date taken", self.date_taken.format("%Y-%m-%d %H:%M").to_string())),
+            Some((
+                "Date taken",
+                self.date_taken.format("%Y-%m-%d %H:%M").to_string(),
+            )),
             Some(("Size", file_size(self.file_size))),
             resolution.map(|r| ("Resolution", r)),
             camera.map(|c| ("Camera", c)),

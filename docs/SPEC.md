@@ -45,7 +45,7 @@ A photo app for Nexonix Linux, for the author and anyone who installs it. It doe
 - No network access, no telemetry. The app writes only to these two folders and to the trash.
 
 ### Packaging
-- Debian package `nexonix-photos` with the binary and a desktop entry (stock icon `image-x-generic` until the Nexonix icon pack exists), and a release pipeline that publishes the `.deb` for the Nexonix APT repository.
+- Debian package `nexonix-photos` with the binary and a desktop entry (icon `com.nexonix.Photos`, installed as a scalable SVG in hicolor), and a release pipeline that publishes the `.deb` for the Nexonix APT repository.
 
 ## Out of scope
 - Editing in this round (see "Planned next").

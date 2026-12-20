@@ -12,7 +12,12 @@ fn tmp(name: &str) -> PathBuf {
 fn jpeg(w: u32, h: u32) -> Vec<u8> {
     let mut out = Vec::new();
     JpegEncoder::new(&mut out)
-        .write_image(&vec![128u8; (w * h * 3) as usize], w, h, ExtendedColorType::Rgb8)
+        .write_image(
+            &vec![128u8; (w * h * 3) as usize],
+            w,
+            h,
+            ExtendedColorType::Rgb8,
+        )
         .unwrap();
     out
 }
@@ -84,11 +89,18 @@ fn with_exif(jpeg: Vec<u8>, orientation: Option<u16>, date: Option<&str>, make: 
 #[test]
 fn jpeg_with_exif_date() {
     let p = tmp("exif.jpg");
-    std::fs::write(&p, with_exif(jpeg(8, 4), None, Some("2021:03:04 05:06:07"), "Acme")).unwrap();
+    std::fs::write(
+        &p,
+        with_exif(jpeg(8, 4), None, Some("2021:03:04 05:06:07"), "Acme"),
+    )
+    .unwrap();
     let d = read(&p).unwrap();
     assert_eq!(
         d.date_taken,
-        NaiveDate::from_ymd_opt(2021, 3, 4).unwrap().and_hms_opt(5, 6, 7).unwrap()
+        NaiveDate::from_ymd_opt(2021, 3, 4)
+            .unwrap()
+            .and_hms_opt(5, 6, 7)
+            .unwrap()
     );
     assert_eq!((d.width, d.height), (Some(8), Some(4)));
     assert_eq!(d.camera_make.as_deref(), Some("Acme"));
@@ -109,7 +121,8 @@ fn jpeg_without_exif_uses_modification_time() {
     let p = tmp("plain.jpg");
     std::fs::write(&p, jpeg(8, 4)).unwrap();
     let d = read(&p).unwrap();
-    let modified = chrono::DateTime::<chrono::Local>::from(std::fs::metadata(&p).unwrap().modified().unwrap());
+    let modified =
+        chrono::DateTime::<chrono::Local>::from(std::fs::metadata(&p).unwrap().modified().unwrap());
     assert_eq!(d.date_taken, modified.naive_local());
     assert_eq!(d.camera_make, None);
 }
@@ -119,7 +132,8 @@ fn exif_without_date_uses_modification_time() {
     let p = tmp("nodate.jpg");
     std::fs::write(&p, with_exif(jpeg(8, 4), None, None, "Acme")).unwrap();
     let d = read(&p).unwrap();
-    let modified = chrono::DateTime::<chrono::Local>::from(std::fs::metadata(&p).unwrap().modified().unwrap());
+    let modified =
+        chrono::DateTime::<chrono::Local>::from(std::fs::metadata(&p).unwrap().modified().unwrap());
     assert_eq!(d.date_taken, modified.naive_local());
 }
 
@@ -141,7 +155,10 @@ fn text_file_named_jpg_is_an_error() {
 #[test]
 fn rows_leave_out_missing_values() {
     use nexonix_photos_core::details::Details;
-    let date = NaiveDate::from_ymd_opt(2024, 5, 6).unwrap().and_hms_opt(7, 8, 9).unwrap();
+    let date = NaiveDate::from_ymd_opt(2024, 5, 6)
+        .unwrap()
+        .and_hms_opt(7, 8, 9)
+        .unwrap();
     let mut d = Details {
         date_taken: date,
         width: Some(4000),
@@ -162,6 +179,9 @@ fn rows_leave_out_missing_values() {
     d.width = None;
     d.file_size = 512;
     let rows = d.rows();
-    assert_eq!(rows.iter().map(|r| r.0).collect::<Vec<_>>(), ["Date taken", "Size"]);
+    assert_eq!(
+        rows.iter().map(|r| r.0).collect::<Vec<_>>(),
+        ["Date taken", "Size"]
+    );
     assert_eq!(rows[1].1, "512 B");
 }

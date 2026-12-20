@@ -26,8 +26,18 @@ fn empty_input_gives_no_groups() {
 
 #[test]
 fn one_day_is_one_group() {
-    let photos = [photo("2024-05-02 18:00:00"), photo("2024-05-02 09:30:00"), photo("2024-05-02 00:00:00")];
-    assert_eq!(group_by_day(&photos), vec![DayGroup { date: day(2024, 5, 2), range: 0..3 }]);
+    let photos = [
+        photo("2024-05-02 18:00:00"),
+        photo("2024-05-02 09:30:00"),
+        photo("2024-05-02 00:00:00"),
+    ];
+    assert_eq!(
+        group_by_day(&photos),
+        vec![DayGroup {
+            date: day(2024, 5, 2),
+            range: 0..3
+        }]
+    );
 }
 
 #[test]
@@ -41,9 +51,18 @@ fn several_days_split_in_order() {
     assert_eq!(
         group_by_day(&photos),
         vec![
-            DayGroup { date: day(2024, 5, 3), range: 0..1 },
-            DayGroup { date: day(2024, 5, 2), range: 1..3 },
-            DayGroup { date: day(2024, 4, 30), range: 3..4 },
+            DayGroup {
+                date: day(2024, 5, 3),
+                range: 0..1
+            },
+            DayGroup {
+                date: day(2024, 5, 2),
+                range: 1..3
+            },
+            DayGroup {
+                date: day(2024, 4, 30),
+                range: 3..4
+            },
         ]
     );
 }
@@ -59,8 +78,14 @@ fn midnight_splits_days() {
     assert_eq!(
         group_by_day(&photos),
         vec![
-            DayGroup { date: day(2024, 12, 31), range: 0..2 },
-            DayGroup { date: day(2024, 12, 30), range: 2..4 },
+            DayGroup {
+                date: day(2024, 12, 31),
+                range: 0..2
+            },
+            DayGroup {
+                date: day(2024, 12, 30),
+                range: 2..4
+            },
         ]
     );
 }

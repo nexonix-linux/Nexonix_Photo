@@ -11,7 +11,12 @@ pub struct View {
 
 impl View {
     pub fn new(image: (f64, f64), viewport: (f64, f64)) -> Self {
-        let mut view = View { image, scale: 1.0, offset: (0.0, 0.0), fitted: true };
+        let mut view = View {
+            image,
+            scale: 1.0,
+            offset: (0.0, 0.0),
+            fitted: true,
+        };
         view.fit(viewport);
         view
     }
@@ -78,7 +83,9 @@ impl View {
     }
 
     fn fit_scale(&self, viewport: (f64, f64)) -> f64 {
-        (viewport.0 / self.image.0).min(viewport.1 / self.image.1).max(f64::MIN_POSITIVE)
+        (viewport.0 / self.image.0)
+            .min(viewport.1 / self.image.1)
+            .max(f64::MIN_POSITIVE)
     }
 
     fn clamp(&mut self, viewport: (f64, f64)) {
